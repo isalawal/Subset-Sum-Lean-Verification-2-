@@ -115,9 +115,7 @@ theorem aliasTerm_accuracy {K : Type*} [AddCommGroup K] (q : ℕ)
     simp only [aliasTerms,List.mem_singleton] at ht
     subst t
     have e : decodeAt 1 (1,0)=(1:ℂ) := by apply Complex.ext <;> norm_num [decodeAt]
-    change ‖(1:ℂ)‖=1 ∧ ‖decodeAt 1 (1,0)‖≤1 ∧ ‖decodeAt 1 (1,0)-1‖≤0
-    rw [e]
-    simp
+    simp [e]
   | cons wx L ih =>
     let Q := (2:ℝ)^q
     have Qp : 0<Q := by positivity
@@ -184,7 +182,7 @@ theorem selected_fibres_sum {K : Type*} [DecidableEq K] (F : Finset K)
   induction T with
   | nil => simp [rawAt,rawSelected]
   | cons t T ih =>
-    change (∑ k∈F, (if t.key=k then t.raw else (0:IPair))+rawAt k T) =
+    change (∑ k∈F, ((if t.key=k then t.raw else (0:IPair))+rawAt k T)) =
       (if t.key∈F then t.raw else (0:IPair))+rawSelected F T
     rw [sum_add_distrib,ih]
     apply congrArg (fun a : IPair => a+rawSelected F T)
@@ -216,9 +214,7 @@ theorem selected_sum_error {K : Type*} [DecidableEq K] (F : Finset K)
   have dz : decodeAt s (0:IPair)=0 := by apply Complex.ext <;> simp [decodeAt]
   induction T with
   | nil =>
-    change ‖decodeAt s (0:IPair)-(0:ℂ)‖≤(0:ℝ)*δ
-    rw [dz]
-    simp
+    simp [rawSelected,idealSelected,dz]
   | cons t T ih =>
     have ht := h t (by simp)
     have hT := ih (fun z hz=>h z (by simp [hz]))

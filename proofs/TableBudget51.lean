@@ -191,13 +191,13 @@ theorem exactRows_bounds {n g : ℕ} (hn : 0<n)
     change _ = (((nd.1:ℝ)/(nd.2:ℝ))*(blockD pat b:ℝ)/2^28+4/100000000)*(blockSize block b:ℝ)
     field_simp [dd] <;> ring
   rw [e] at h
-  exact h
+  simpa only [exactRows, Nat.cast_pow, Nat.cast_ofNat] using h
 
 theorem exactRows_product {n g : ℕ} (hn : 0<n)
     (block : Fin n→Fin g) (pat : PatternMenu g) :
     (∏ b,(exactRows block pat b:ℝ))≤
       bitsWeight (rawRate block pat*(totalD block pat:ℝ)/2^28+4*(n:ℝ)/100000000+g) := by
-  have h := prod_le_prod (s:=univ) (f:=fun b=> (exactRows block pat b:ℝ))
+  have h := prod_le_prod₀ (s:=univ) (f:=fun b=> (exactRows block pat b:ℝ))
     (g:=fun b=>bitsWeight ((rawRate block pat*(blockD pat b:ℝ)/2^28+4/100000000)*(blockSize block b:ℝ)+1))
     (fun b _=>by positivity) (fun b _=>(exactRows_bounds hn block pat b).2)
   refine h.trans_eq ?_
@@ -267,7 +267,7 @@ private theorem width_bounds {n g : ℕ} (hn : 0<n) (block : Fin n→Fin g)
     change _ = (28618/1000000:ℝ)*n+((nd.1:ℝ)/(nd.2:ℝ))*((totalD block pat:ℝ)-(totalA block pat:ℝ))/2^28
     field_simp [hdR] <;> ring
   rw [e] at h
-  exact h
+  simpa only [digitWidth, rawActivation, totalD, totalA, totalE, Nat.cast_pow, Nat.cast_ofNat] using h
 
 theorem height_bounds (P B : ℕ) (hb : 0<B) :
     P≤exactHeight P B*B ∧
@@ -383,10 +383,8 @@ theorem actual_normalized_counts {P n g : ℕ} [NeZero P] (hn : 0<n)
       _ ≤ (P:ℝ)/B+1 := (height_bounds P B hb).2
       _ ≤ bitsWeight (Y+1)+bitsWeight (Y+1) := add_le_add hP hOne
       _ = _ := by
-        rw [show Y+2=(Y+1)+1 by ring,bitsWeight_add]
-        have e := bitsWeight_nat 1
-        norm_num at e
-        rw [e]
+        have e : bitsWeight 1=2 := by simpa using bitsWeight_nat 1
+        rw [show Y+2=(Y+1)+1 by ring, bitsWeight_add (Y+1) 1,e]
         ring
   have e₁ : passThreshold D a block pat false=T₁ := by
     rw [threshold_exact]
@@ -446,7 +444,13 @@ theorem actual_normalized_counts {P n g : ℕ} [NeZero P] (hn : 0<n)
   have fB := hdB.trans (bitsWeight_mono calcB)
   have fM := hdM.trans (bitsWeight_mono calcM)
   refine ⟨fH,fB,?_⟩
-  convert fM using 1 <;> dsimp [L,r,u,v,d] <;> ring
+  have eL : L=(515766/1000000:ℝ)*n-
+      rawRate block pat*((totalA block pat:ℝ)+(totalE block pat:ℝ)-(totalD block pat:ℝ))/2^28+
+      18*(n:ℝ)/100000000 := by
+    dsimp [L,r,u,v,d]
+    ring
+  rw [eL] at fM
+  exact fM
 
 
 /-! The concrete numerical parameters of PhysicalInstance.  The inverse
@@ -461,6 +465,7 @@ theorem frozen_geometry (n : ℕ) (hn : 2^256≤n) :
   have h0 : 0<n := by omega
   have lo := Nat.sqrt_le' (n-1)
   have hi := Nat.lt_succ_sqrt' (n-1)
+  change n-1 < (Nat.sqrt (n-1)+1)^2 at hi
   have hg : 2^128-1≤Nat.sqrt (n-1) := Nat.le_sqrt'.mpr (by omega)
   unfold frozenL frozenG
   have eq : Nat.sqrt (n-1)+1-1=Nat.sqrt (n-1) := by omega
@@ -478,7 +483,7 @@ def frozenBlock {n : ℕ} (hn : 0<n) (i : Fin n) : Fin (frozenG n) :=
 
 theorem frozenBlock_mem {n : ℕ} (hn : 0<n) (i : Fin n) (b : Fin (frozenG n)) :
     frozenBlock hn i=b ↔
-      b.val*n/frozenG n≤i.val ∧ i.val<(b.val+1)*n/frozenG n := by
+      b.val*n/frozenG n ≤ i.val ∧ i.val < (b.val+1)*n/frozenG n := by
   let g := frozenG n
   have hg : 0<g := frozenG_pos n
   have hpos : 0<(i.val+1)*g := Nat.mul_pos (by omega) hg
@@ -486,9 +491,9 @@ theorem frozenBlock_mem {n : ℕ} (hn : 0<n) (i : Fin n) (b : Fin (frozenG n)) :
   change ((i.val+1)*g-1)/n=b.val ↔ _
   have e₁ : b.val≤((i.val+1)*g-1)/n ↔ b.val*n≤(i.val+1)*g-1 := Nat.le_div_iff_mul_le hn
   have e₂ : ((i.val+1)*g-1)/n<b.val+1 ↔ (i.val+1)*g-1<(b.val+1)*n := Nat.div_lt_iff_lt_mul hn
-  have e₃ : b.val*n/g<i.val+1 ↔ b.val*n<(i.val+1)*g := Nat.div_lt_iff_lt_mul hg
+  have e₃ : b.val*n/g < i.val+1 ↔ b.val*n < (i.val+1)*g := Nat.div_lt_iff_lt_mul hg
   have e₄ : i.val+1≤(b.val+1)*n/g ↔ (i.val+1)*g≤(b.val+1)*n := Nat.le_div_iff_mul_le hg
-  change _ ↔ b.val*n/g≤i.val ∧ i.val<(b.val+1)*n/g
+  change _ ↔ b.val*n/g ≤ i.val ∧ i.val < (b.val+1)*n/g
   omega
 
 theorem frozenBlock_card {n : ℕ} (hn : 0<n) (b : Fin (frozenG n)) :
@@ -500,8 +505,10 @@ theorem frozenBlock_card {n : ℕ} (hn : 0<n) (b : Fin (frozenG n)) :
   have hiN : hi≤n := by
     have h := Nat.mul_le_mul_right n (show b.val+1≤g by omega)
     have e : (b.val+1)*n<(n+1)*g := by
-      rw [Nat.add_mul,one_mul,Nat.mul_comm n g]
-      omega
+      calc
+        _ ≤ g*n := h
+        _ = n*g := Nat.mul_comm _ _
+        _ < (n+1)*g := Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self n) hg
     exact Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hg).mpr e)
   change (univ.filter (fun i : Fin n=>frozenBlock hn i=b)).card=hi-lo
   rw [←card_range (hi-lo)]
@@ -611,9 +618,13 @@ private theorem patternKey_inj (g : ℕ) : Function.Injective (patternKey g) := 
     intro p q h
     have hp : 0<(2^102:ℕ)^g := by positivity
     have head (v : PatternMenu (g+1)) : patternKey (g+1) v/(2^102)^g=blockKey (v 0) := by
-      rw [patternKey,Nat.add_mul_div_left _ _ hp,Nat.div_eq_of_lt (patternKey_lt g _),zero_add]
+      let t : PatternMenu g := fun i => v i.succ
+      change (patternKey g t+(2^102)^g*blockKey (v 0))/(2^102)^g=blockKey (v 0)
+      rw [Nat.add_mul_div_left _ _ hp,Nat.div_eq_of_lt (patternKey_lt g t),zero_add]
     have tail (v : PatternMenu (g+1)) : patternKey (g+1) v%(2^102)^g=patternKey g (fun i=>v i.succ) := by
-      rw [patternKey,Nat.add_comm,Nat.mul_add_mod,Nat.mod_eq_of_lt (patternKey_lt g _)]
+      let t : PatternMenu g := fun i => v i.succ
+      change (patternKey g t+(2^102)^g*blockKey (v 0))%(2^102)^g=patternKey g t
+      rw [Nat.add_comm,Nat.mul_add_mod,Nat.mod_eq_of_lt (patternKey_lt g t)]
     have h₁ := congrArg (fun k : ℕ=>k/(2^102)^g) h
     rw [head,head] at h₁
     have h₂ := congrArg (fun k : ℕ=>k%(2^102)^g) h
@@ -694,7 +705,7 @@ theorem frozenRows_bound {n : ℕ} (hn : 2^256≤n) (pat : PatternMenu (frozenG 
     have e := mul_le_mul ht hm (by positivity : 0≤(blockSize block b:ℝ)) (by norm_num)
     linarith only [e,hbig]
   have hh := h.2.trans (bitsWeight_mono hnum)
-  rw [show (17:ℝ)*g=((17*g:ℕ):ℝ) by push_cast,bitsWeight_nat] at hh
+  rw [show (17:ℝ)*g=((17*g:ℕ):ℝ) by push_cast <;> rfl,bitsWeight_nat] at hh
   exact_mod_cast hh
 
 theorem frozenLabelSlots_bound {n : ℕ} (hn : 2^256≤n) (pat : PatternMenu (frozenG n)) :
