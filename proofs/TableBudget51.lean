@@ -267,7 +267,12 @@ private theorem width_bounds {n g : ℕ} (hn : 0<n) (block : Fin n→Fin g)
     change _ = (28618/1000000:ℝ)*n+((nd.1:ℝ)/(nd.2:ℝ))*((totalD block pat:ℝ)-(totalA block pat:ℝ))/2^28
     field_simp [hdR] <;> ring
   rw [e] at h
-  simpa only [digitWidth, rawActivation, totalD, totalA, totalE, Nat.cast_pow, Nat.cast_ofNat] using h
+  have hWidth : digitWidth block pat =
+      (2:ℕ)^(ceil (286180000*n*nd.2*2^28+
+        10000000000*nd.1*(totalD block pat-totalA block pat))
+        (10000000000*nd.2*2^28)).toNat := by
+    rfl
+  simpa only [hWidth, Nat.cast_pow, Nat.cast_ofNat] using h
 
 theorem height_bounds (P B : ℕ) (hb : 0<B) :
     P≤exactHeight P B*B ∧
@@ -517,7 +522,7 @@ theorem frozenBlock_card {n : ℕ} (hn : 0<n) (b : Fin (frozenG n)) :
     omega⟩) ?_ ?_ ?_ ?_
   · intro i h
     obtain ⟨hl,hu⟩ := (frozenBlock_mem hn i b).mp (mem_filter.mp h).2
-    change lo≤i.val at hl
+    change lo ≤ i.val at hl
     change i.val<hi at hu
     exact mem_range.mpr (by omega)
   · intro j hj
@@ -529,7 +534,7 @@ theorem frozenBlock_card {n : ℕ} (hn : 0<n) (b : Fin (frozenG n)) :
   · intro i h
     apply Fin.ext
     have e := ((frozenBlock_mem hn i b).mp (mem_filter.mp h).2).1
-    change lo≤i.val at e
+    change lo ≤ i.val at e
     change lo+(i.val-lo)=i.val
     omega
   · intro j hj
