@@ -64,7 +64,7 @@ theorem rate_high (s : Pattern) (h : Γ < s.W) :
   have ha : α = Δ/Γ := rfl
   rw [Pattern.rate,if_pos h,ha]
   refine ⟨div_pos hg hw, (div_le_one hw).2 h.le, ?_⟩
-  field_simp; ring
+  field_simp
 
 /-- Applied only on the sampled branch. No ordering or sign restrictions
 on the three pattern entries beyond the stated inequalities are needed. -/
@@ -84,7 +84,6 @@ theorem exponent (s : Pattern) (x : Phase P n) (hs : s.sampled) (hx : Fits s x) 
     have h2 := mul_le_mul_of_nonneg_left hw (show 0 ≤ q*α by norm_num [q,α,Δ,τ,η])
     have h3 := mul_le_mul_of_nonneg_left hu (show 0 ≤ q by norm_num [q])
     have h4 := congrArg (fun t : ℝ => t*n) he
-    dsimp only at h4
     simp only [Pattern.high,decide_eq_true h,loss,R,if_true,← mul_sum,sum_sub_distrib]
     linarith only [h1,h2,h3,h4]
   · have ha : s.rate = 1 := if_neg h

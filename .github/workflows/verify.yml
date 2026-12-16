@@ -22,6 +22,12 @@ jobs:
           cd /tmp/mathlib
           test "$(git rev-parse HEAD)" = d13f23b723b8a846827a245b89c10fc7d3f11612
           lake exe cache get
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lean-compiled-cache
+          key: table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Compile and audit
         run: |
           set -o pipefail
@@ -30,6 +36,11 @@ jobs:
           export LEAN_PATH="$PWD/proofs:/tmp/mathlib/.lake/build/lib/lean:$(find /tmp/mathlib/.lake/packages -type d -path '*/build/lib/lean' | paste -sd: -)"
           sha256sum -c SOURCE_SHA256SUMS
           python3 -u verify.py 2>&1 | tee verification.log
+      - uses: actions/cache/save@v4
+        if: ${{ always() && !cancelled() }}
+        with:
+          path: .lean-compiled-cache
+          key: table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
