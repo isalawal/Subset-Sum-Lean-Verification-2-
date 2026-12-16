@@ -159,12 +159,13 @@ protected.update({"V44Prime","SpectrumBridge","RowTransport51"})
 protected.update({"Fourier","Assembly51","LayerTransfer"})
 protected.update({"Dyadic","Decision","SmallLayerTheorem","Sampling","Keys"})
 protected.update({"Quarter","Checksums","Grouping","Combined","Coverage44"})
-assert len(protected)==435
-assert H("\n".join(sorted(protected)))=="4a7d554cfb2a9e54a6f3ff55bc5722ba924f3875a3abf7e5158f001faa06ee4e"
+protected.update({"Joint","HitMass"})
+assert len(protected)==437
+assert H("\n".join(sorted(protected)))=="65de203190b9f28263dea71d1e8b68c49ca544ef8d02383f6a1f9ef45ca8b7c7"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 435 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 437 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]

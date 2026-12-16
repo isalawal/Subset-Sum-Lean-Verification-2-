@@ -1,5 +1,6 @@
 import Joint
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Choose.Central
 
 open SmallLayer.Cube Finset
 open scoped Classical
@@ -74,7 +75,8 @@ theorem Zlower (m : ℕ) (w : ℕ → ℤ) (F : Finset ℕ) :
 theorem central (m : ℕ) :
     2^(2*m) ≤ (2*m+1)*(exactLayer (2*m) m).card := by
   rw [exact_layer_card,pow_mul,show 2^2=4 by rfl]
-  exact Nat.four_pow_le_two_mul_add_one_mul_central_binom m
+  simpa only [Nat.centralBinom_eq_two_mul_choose] using
+    (Nat.four_pow_le_two_mul_add_one_mul_centralBinom m)
 
 theorem balanced_ratio (m : ℕ) : ∀ k : ℕ, k ≤ m →
     (2*m).choose (2*k) ≤ (2*k+1)*m.choose k^2 := by
