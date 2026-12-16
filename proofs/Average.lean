@@ -155,7 +155,6 @@ theorem all_targets {Q B : ℕ} (s : Fin Q → Pattern) (a : Fin Q → Tables P 
     _ = _ := by
       simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
       field_simp
-      ring
 
 omit [NeZero P] in
 /-- Overlapping predicates can double-count. This formulation requires
