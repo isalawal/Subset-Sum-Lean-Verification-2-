@@ -74,7 +74,7 @@ theorem layer_relation_fibre_card (U : Finset ℕ) (w : ℕ → ℤ) (k : ℕ) (
       · have hsub : P.1 ∩ P.2 ⊆ P.1 := fun i hi => (Finset.mem_inter.mp hi).1
         have hdiff : P.1 \ (P.1 ∩ P.2) = P.1 \ P.2 := by
           ext i; simp only [Finset.mem_sdiff, Finset.mem_inter]; tauto
-        have hc := Finset.card_sdiff hsub
+        have hc := Finset.card_sdiff_of_subset hsub
         rw [hdiff] at hc
         have hA := congrArg Prod.fst he
         change P.1 \ P.2 = R.1 at hA
@@ -148,9 +148,9 @@ theorem layer_relation_count (U : Finset ℕ) (w : ℕ → ℤ) (k : ℕ) :
       ∑ R ∈ layerRelations U w k, ((U \ (R.1 ∪ R.2)).card).choose (k-R.1.card) := by
     apply Finset.sum_congr rfl
     intro R hR
-    simpa only [Finset.sum_const, nsmul_eq_mul, mul_one] using layer_relation_fibre_card U w k R hR
+    simpa [Finset.sum_const, nsmul_eq_mul] using layer_relation_fibre_card U w k R hR
   rw [he] at h
-  simpa only [Finset.sum_const, nsmul_eq_mul, mul_one] using h.symm
+  simpa [Finset.sum_const, nsmul_eq_mul] using h.symm
 
 /-- One-step monotonicity in the upper binomial index. -/
 theorem choose_upper_step (n k : ℕ) : n.choose k ≤ (n+1).choose k := by
@@ -226,7 +226,7 @@ theorem layer_term_le_spectral (n k : ℕ) (w : ℕ → ℤ) (hk : 36*k ≤ n)
   have huc : (R.1 ∪ R.2).card ≤ n := by simpa using Finset.card_le_card hu
   have hD : (R.1 ∪ R.2).card = 2*R.1.card := by
     rw [Finset.card_union_of_disjoint hd]; omega
-  have hC := Finset.card_sdiff hu
+  have hC := Finset.card_sdiff_of_subset hu
   rw [Finset.card_range,hD] at hC
   have hpow : (6:ℕ)^n = 6^(n-2*R.1.card)*36^R.1.card := by
     have he : n-2*R.1.card+2*R.1.card = n := by omega

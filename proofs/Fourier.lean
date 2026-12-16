@@ -77,6 +77,7 @@ def aliases (c : Fin n → ℕ) (x : Phase P n) (t : ℕ) :=
 def truth (c : Fin n → ℕ) (x : Phase P n) (t : ℕ) :=
   ∑ S ∈ (univ : Finset (Fin n)).powerset, if weight c S = t then phase x S else 0
 
+open scoped Fin.CommRing in
 theorem expand_J (c : Fin n → ℕ) (x : Phase P n) (t : ℕ) (k : Fin P) :
     J (t:Fin P) k (vector c x k) =
       ∑ S ∈ (univ : Finset (Fin n)).powerset,
@@ -87,7 +88,7 @@ theorem expand_J (c : Fin n → ℕ) (x : Phase P n) (t : ℕ) (k : Fin P) :
   rw [char_sum,phase,← char_add,← char_add]
   apply congrArg char
   simp only [vector,weight,Nat.cast_sum,sum_add_distrib,← mul_sum]
-  ring
+  first | ring | (rw [mul_sub, sub_eq_add_neg] <;> abel)
 
 theorem modular (c : Fin n → ℕ) (x : Phase P n) (t : ℕ) :
     fourier c x t =

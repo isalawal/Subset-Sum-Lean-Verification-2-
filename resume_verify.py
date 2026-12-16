@@ -155,12 +155,13 @@ for m in order:
 protected = set(order[:327]) | set("""
 RetunedTrial HereditaryBudget Profile Wire50 Submission.Statement Submission.ScanCorrectness Box PrimeBase Binomial49 Dyadic51 RawBudget51 HereditaryCube JointDraw Wrap50 Submission.ExecutionBridge Submission.FallbackProgram Rates49 Submission.MergeMath Stage48.bounds.proof.Absorb Tape PrimeCounts FiniteLaw51 HereditaryFinset Guard49 Submission.ScanCutpoints Stage48.bounds.proof.Watchdog Verifier Submission.HalfSums Relocate Stage49.bounds.proof.PrefixLaw Law Stage48.ram.proof.Words FiniteReal51 PrimeDensityPort51 ShatteringBridge Submission.ScanSimulation Loss49 Official CollisionBridge Raw50 Phases Submission.PrefixCutpoints Submission.CopySimulation Retry Coupling Submission.BootstrapSimulation Submission.MergeState Submission.OfficialBounds Submission.FallbackComposition Words Stage49.bounds.proof.Dispatch Shuffle Stage49.bounds.proof.Timer Schedule SplitCode Stage49.ram.proof.Ties Submission.MergeMemory Submission.MergePaths Protected Stage49.bounds.proof.Capacity PrimeCode Labels Stage49.ram.proof.Prefix Ranks Submission.MergeContent PrimeMenu Stage49.bounds.proof.Charged Submission.OuterLoop Submission.SeedBuffers Submission.SetupRAM Submission.GenerateRAM Submission.UnconditionalRAM Horizon Resume Certify Assemble Transfer ProbabilityBridge51 OpeningLaw51 SuffixLaw51 ReferenceOrder51 FiniteComposition51 PlanOrder51 JointSuccess51 PrefixTransport51 RiskRefine51 SeparationTransport51 CandidateSuccess51 BankTransport51 MaskTransport51 ConcretePrefix51 PhaseValues51
 """.split())
-assert len(protected)==419
-assert H("\n".join(sorted(protected)))=="8bf471380e5ccb03b4a001444b1908ca011b07c3328cae5dd02fc3a29a9194c8"
+protected.update({"V44Prime","SpectrumBridge","RowTransport51"})
+assert len(protected)==422
+assert H("\n".join(sorted(protected)))=="7dacffa0d72d04113701e1c7f1fab6e8d7f3a297f6e05d19a8aeee22825f73dd"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 419 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 422 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]

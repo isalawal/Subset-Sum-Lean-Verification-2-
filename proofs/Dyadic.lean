@@ -24,7 +24,7 @@ theorem binom_split {n : ℕ} (hn : 2 < n) :
     apply prod_filter_of_ne
     intro p _ h
     by_contra he
-    simp [f,factorization_eq_zero_of_non_prime _ he] at h
+    simp [f,factorization_eq_zero_of_not_prime _ he] at h
   rw [all,← prod_filter_mul_prod_filter_not (primesTo (2*n)) (· ≤ n)]
   apply Nat.mul_le_mul
   · have cut : ∏ p ∈ (primesTo (2*n)).filter (· ≤ n), f p =

@@ -104,7 +104,8 @@ theorem actual_contracts {n : Nat} (x : Instance n) (s : CandidateSpec) (D : Row
       (h.row u a q P hu ha he hp hsep)
     have hA := h.aliasMean u a q P hu ha he hp hsep
     have hT := h.tableMean u a q P hu ha he hp hsep
-    simp only [rowFor,actualWork,he]
+    change phaseMean P n (rowRisk (rowFor n s u a q P) (D.good u a P)) ≤ _ at hr
+    simp only [actualWork,he]
     unfold localLoss aliasAllowance tableAllowance at *
     linarith only [hr,hA,hT]
 
