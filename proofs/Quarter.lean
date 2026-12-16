@@ -116,7 +116,7 @@ theorem total_sets (r : ℕ) : ∀ (n : ℕ) (f : Finset ℕ → ℕ),
       ring
     · apply Finset.sum_congr rfl
       intro s hs
-      rw [Finset.card_insert_of_not_mem (cubeSets_not_mem hs)]
+      rw [Finset.card_insert_of_notMem (cubeSets_not_mem hs)]
       simp
 
 def mass (n : ℕ) (F : Finset (Finset ℕ)) : ℕ :=

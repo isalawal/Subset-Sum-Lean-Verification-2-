@@ -39,7 +39,7 @@ theorem bounded_sum (w : ℕ → ℤ) (hw : ∀ i, (w i).natAbs ≤ B) {U : Mask
     | empty => simp [sumWeight]
     | @insert x S hx ih =>
       unfold sumWeight at *
-      rw [sum_insert hx,card_insert_of_not_mem hx,add_mul,one_mul,add_comm (_ * B)]
+      rw [sum_insert hx,card_insert_of_notMem hx,add_mul,one_mul,add_comm (_ * B)]
       exact (Int.natAbs_add_le _ _).trans (Nat.add_le_add (hw x) ih)
   exact (h U).trans (Nat.mul_le_mul_right _ hu)
 

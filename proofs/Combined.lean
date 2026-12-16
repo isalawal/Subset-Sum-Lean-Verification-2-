@@ -5,6 +5,7 @@ import Blocks
 /-! Deterministic composition of the per-pattern tolerance with the
 indexed decision reduction, and frozen bounds used for block tables. -/
 namespace Stage48.Reduction
+open scoped Fin.NatCast
 open Stage47 Stage46 SubsetSumTransfer Finset
 noncomputable section
 set_option maxHeartbeats 2000000

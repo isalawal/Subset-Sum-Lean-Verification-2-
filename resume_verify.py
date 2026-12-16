@@ -157,12 +157,13 @@ RetunedTrial HereditaryBudget Profile Wire50 Submission.Statement Submission.Sca
 """.split())
 protected.update({"V44Prime","SpectrumBridge","RowTransport51"})
 protected.update({"Fourier","Assembly51","LayerTransfer"})
-assert len(protected)==425
-assert H("\n".join(sorted(protected)))=="7801e53ef82579e4f8fc3c965c8096f7bd61c6565e8aa089208ea92c8ccbd6cb"
+protected.update({"Dyadic","Decision","SmallLayerTheorem","Sampling","Keys"})
+assert len(protected)==430
+assert H("\n".join(sorted(protected)))=="ff161e5a5d17499f04c319b19c71b290fed356fb774f6d35d935f7ac19592e27"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 425 UNCHANGED MODULES RESTORED (422 previously audited)",flush=True)
+print("ALL 430 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]

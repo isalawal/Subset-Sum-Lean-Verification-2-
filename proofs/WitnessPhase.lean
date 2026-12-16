@@ -2,6 +2,7 @@ import Stage49.reduction.Frozen
 /-! Read an isolated indexed witness directly from perturbed Fourier residuals.
 No greedy suffix decisions or independence among probes are required. -/
 namespace Stage49.Probe
+open scoped Fin.NatCast
 open Stage48.Reduction Stage49.Sampling Finset
 noncomputable section
 set_option maxHeartbeats 3000000

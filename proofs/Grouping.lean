@@ -74,11 +74,19 @@ open scoped Fin.NatCast
 
 theorem key_mod (c : Fin n → ℕ) (S : Mask n) :
     ((key P c S).2:Fin P) = (weight c S : Fin P) := by
-  simp only [key,weight,Nat.cast_sum]
-  apply sum_congr rfl
-  intro i _
   apply Fin.ext
-  simp [Fin.val_natCast]
+  simp only [key,weight,Fin.val_natCast]
+  induction S using Finset.induction_on with
+  | empty => simp
+  | @insert i S hi ih =>
+    simp only [sum_insert hi]
+    calc
+      (c i % P + ∑ x ∈ S, c x % P) % P =
+          ((c i % P) % P + (∑ x ∈ S, c x % P) % P) % P :=
+        Nat.add_mod _ _ _
+      _ = (c i % P + (∑ x ∈ S, c x) % P) % P := by
+        simp only [Nat.mod_mod, ih]
+      _ = (c i + ∑ x ∈ S, c x) % P := (Nat.add_mod _ _ _).symm
 
 theorem carry (c : Fin n → ℕ) (S : Mask n) (t : ℕ) (hn : 0 < n)
     (h : (weight c S : Fin P) = (t:Fin P)) :

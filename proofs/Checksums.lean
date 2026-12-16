@@ -4,6 +4,7 @@ import Decision
 /-! Guarded failure probability for the actual sum of the estimates.
 Both direct and sampled patterns use the same stronger count event. -/
 namespace Stage49.Sampling
+open scoped Fin.NatCast
 open Stage47 Stage48.Reduction Stage48.Retune SubsetSumTransfer Finset
 open scoped Classical
 noncomputable section

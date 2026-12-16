@@ -4,6 +4,7 @@ import Loss49
 /-! Specialization to the actual symmetric parameters. Independent review
 of the entropy estimate and finite numerical losses is in randomness/. -/
 namespace Stage49.Frozen
+open scoped Fin.NatCast
 open Stage47 Stage48 Stage48.Frontier Stage48.Reduction Stage48.Retune
 open Stage49.Physical Stage49.Sampling Stage49.Randomness
 open SmallLayer.Cube SubsetSumTransfer Finset

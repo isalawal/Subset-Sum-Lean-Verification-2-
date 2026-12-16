@@ -91,7 +91,7 @@ theorem has_code (hp : 0 < P) (ha : a ∈ masks w P S) :
   refine ⟨((key w P I).1,((key w P I).2 / (P:ℤ)).toNat),
     mem_product.mpr ⟨mem_image.mpr ⟨_,hi,rfl⟩,mem_range.mpr (by omega)⟩,Prod.ext rfl ?_⟩
   have hm : (key w P I).1 % (P:ℤ) = (key w P I).2 % (P:ℤ) := key_mod _ _ _
-  simp only [decode,Int.toNat_of_nonneg h0,hm,Int.emod_add_ediv]
+  simp only [decode,Int.toNat_of_nonneg h0,hm,Int.emod_add_mul_ediv]
 
 theorem raw_covers (s : Side) (hp : 0 < P) : s.rows P ⊆ s.indices.image (raw P) := by
   rintro ⟨a,b,h⟩ hr

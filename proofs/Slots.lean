@@ -58,7 +58,7 @@ theorem carry_exists {t : ℤ} (h : AliasAt z t d) (hw : Width z n) (hn : 0 < n)
   have h2 := Int.ediv_nonneg h0 hp'.le
   have h3 := (Int.ediv_lt_iff_lt_mul hp').mpr h1
   refine ⟨⟨(d.total.2 / z.P).toNat,by omega⟩,h.1,?_,h.2.2⟩
-  simp only [slot,Int.toNat_of_nonneg h2,← h.2.1,Int.emod_add_ediv]
+  simp only [slot,Int.toNat_of_nonneg h2,← h.2.1,Int.emod_add_mul_ediv]
 
 theorem in_slot {t : ℤ} {j : ℕ} (h : ExactAlias (slot z t j) d) : AliasAt z t d := by
   refine ⟨h.1,?_,h.2.2⟩

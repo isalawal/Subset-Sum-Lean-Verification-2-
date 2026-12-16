@@ -3,6 +3,7 @@ import Shared50
 /-! One row, with a single joint estimator for all transformed targets and
 the physical alias bank. Stopping is charged before any conditioning. -/
 namespace Stage50.Shared
+open scoped Fin.NatCast
 open Stage47 Stage48 Stage48.Reduction Stage48.Retune Stage49.Physical
 open Stage49.Probe Stage49.Sampling SubsetSumTransfer Finset
 open scoped Classical

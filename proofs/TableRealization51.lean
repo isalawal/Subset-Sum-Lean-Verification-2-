@@ -10,6 +10,7 @@ are the existing certified numerical modules. The full seed is a proof-only
 finite alphabet; the executable consumes the separate activation/residue
 slots, not a random draw of the alphabet's index. -/
 namespace GateB.Numerics
+open scoped Fin.NatCast
 open Stage46 Stage47 Stage48.Reduction Stage49.Checksum Stage49.Sampling Stage50.Shared
 open SubsetSumTransfer Finset
 open scoped Classical

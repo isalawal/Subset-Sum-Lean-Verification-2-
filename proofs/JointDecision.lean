@@ -4,6 +4,7 @@ import Discrepancy
 /-! Single guarded two-sided decision bound. The experiment integrates the
 actual four-key correction and the same rank vector for all targets. -/
 namespace Stage49.Sampling
+open scoped Fin.NatCast
 open Stage47 Stage48 Stage48.Reduction Stage48.Retune SubsetSumTransfer Finset
 open Stage49.Physical
 open scoped Classical

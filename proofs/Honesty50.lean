@@ -5,6 +5,7 @@ causes a dishonest plan, including for unsampled cells. Bound the failure
 by the sum of the three normalized first moments plus designated block
 misses, evaluated before conditioning on any of these events. -/
 namespace Stage50.Shared
+open scoped Fin.NatCast
 open Stage47 Stage48.Reduction Stage48.Retune Stage49.Sampling SubsetSumTransfer Finset
 open scoped Classical
 noncomputable section

@@ -106,7 +106,7 @@ theorem supersets7 : ∀ n : ℕ, ∀ D ∈ cubeSets n,
             ∑ U ∈ cubeSets n, if D ⊆ U then 6^(n-U.card) else 0 := by
           apply Finset.sum_congr rfl
           intro U hU
-          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_not_mem (cubeSets_not_mem hU)
+          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_notMem (cubeSets_not_mem hU)
           have hs : D ⊆ insert n U ↔ D ⊆ U := by
             constructor
             · intro h i hi
@@ -131,7 +131,7 @@ theorem supersets7 : ∀ n : ℕ, ∀ D ∈ cubeSets n,
             ∑ U ∈ cubeSets n, if E ⊆ U then 6^(n-U.card) else 0 := by
           apply Finset.sum_congr rfl
           intro U hU
-          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_not_mem (cubeSets_not_mem hU)
+          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_notMem (cubeSets_not_mem hU)
           have hs : insert n E ⊆ insert n U ↔ E ⊆ U := by
             constructor
             · intro h i hi
@@ -144,7 +144,7 @@ theorem supersets7 : ∀ n : ℕ, ∀ D ∈ cubeSets n,
               · exact Finset.mem_insert_of_mem (h he)
           have hx : n+1-(insert n U).card = n-U.card := by rw [hc]; omega
           simp only [hx,hs]
-        rw [hlo,hup,zero_add,ih E hE,Finset.card_insert_of_not_mem hEn]
+        rw [hlo,hup,zero_add,ih E hE,Finset.card_insert_of_notMem hEn]
         have hx : n+1-(E.card+1) = n-E.card := by omega
         rw [hx]
 
@@ -264,7 +264,7 @@ theorem term14 (n k : ℕ) (w : ℕ → ℤ) (hk : 196*k ≤ n)
   have huc : (R.1 ∪ R.2).card ≤ n := by simpa using Finset.card_le_card hu
   have hD : (R.1 ∪ R.2).card = 2*R.1.card := by
     rw [Finset.card_union_of_disjoint hd]; omega
-  have hC := Finset.card_sdiff hu
+  have hC := Finset.card_sdiff_of_subset hu
   rw [Finset.card_range,hD] at hC
   have hpow : (14:ℕ)^n = 14^(n-2*R.1.card)*196^R.1.card := by
     have he : n-2*R.1.card+2*R.1.card = n := by omega
