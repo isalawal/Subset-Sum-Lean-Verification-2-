@@ -32,7 +32,6 @@ theorem exponents (j : Bool) (s : Pattern) (x : Phase P n)
     have eq : rate j s * (tilt j*s.W) = gap j := by
       rw [rate,if_pos h,tilt]
       field_simp
-      ring
     have ht := le_of_mul_le_mul_left (hs.le.trans eq.ge) hr
     have a := mul_nonneg (mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr ht)) hn
     have b := mul_le_mul_of_nonneg_left hw (mul_nonneg hq' ha.le)
