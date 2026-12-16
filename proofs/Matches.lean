@@ -83,7 +83,6 @@ theorem per_fibre (s : Pattern) (t : Trial P n M) (ρ k : Fin P) (hg : Good s t)
         (div_le_self (by positivity) h)
     apply le_of_eq
     field_simp
-    ring
   · simp [Trial.part,Trial.portion,term,hk]
 
 theorem second (s : Pattern) (t : Trial P n M) (ρ : Fin P) (hg : Good s t)
