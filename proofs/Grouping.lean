@@ -70,6 +70,8 @@ theorem phase_union (x : Phase P n) {A B : Mask n} (h : Disjoint A B) :
 def tag (P t : ℕ) (j : Key) : ℂ :=
   if j.2 % P = t % P ∧ j.1 ≠ t then 1 else 0
 
+open scoped Fin.NatCast
+
 theorem key_mod (c : Fin n → ℕ) (S : Mask n) :
     ((key P c S).2:Fin P) = (weight c S : Fin P) := by
   simp only [key,weight,Nat.cast_sum]

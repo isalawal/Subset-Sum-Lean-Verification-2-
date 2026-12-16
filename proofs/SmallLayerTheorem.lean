@@ -21,7 +21,7 @@ theorem occupancy_mass (V : Finset α) (f : α → β) :
   classical
   have h := Finset.sum_fiberwise_of_maps_to (s := V) (t := V.image f) (g := f)
     (fun x hx => Finset.mem_image.mpr ⟨x,hx,rfl⟩) (fun _ => (1 : ℕ))
-  simpa only [occupancyBucket, Finset.sum_const, nsmul_eq_mul, mul_one] using h
+  simpa [occupancyBucket, Finset.sum_const, nsmul_eq_mul] using h
 
 theorem occupancy_energy (V : Finset α) (f : α → β) :
     (∑ r ∈ V.image f, (occupancyBucket V f r)^2) = occupancyEnergy V f := by
@@ -87,9 +87,9 @@ theorem occupancy_pair_count (V : Finset α) (f : α → β) :
     unfold occupancyEnergy
     apply Finset.sum_congr rfl
     intro x hx
-    simpa only [Finset.sum_const,nsmul_eq_mul,mul_one] using hf x hx
+    simpa [Finset.sum_const,nsmul_eq_mul] using hf x hx
   rw [he] at h
-  simpa only [C,Finset.sum_const,nsmul_eq_mul,mul_one] using h.symm
+  simpa [C,Finset.sum_const,nsmul_eq_mul] using h.symm
 end Occupancy
 
 /-- On a fixed-cardinality layer, equality of tags is equality of sums. -/

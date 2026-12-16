@@ -34,7 +34,6 @@ theorem encoded (c : Fin n → ℕ) (u : Fin n → Fin B)
   constructor
   · intro h
     have he := congrArg (fun x => x / radix n B) h
-    dsimp only at he
     rw [Nat.add_comm, Nat.add_mul_div_left _ _ hr, Nat.div_eq_of_lt (cost_lt u S),
       Nat.add_comm (radix n B * t),Nat.add_mul_div_left _ _ hr,
       Nat.div_eq_of_lt s.isLt,zero_add,zero_add] at he
