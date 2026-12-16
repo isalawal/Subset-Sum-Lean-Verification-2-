@@ -21,6 +21,8 @@ theorem term_error (u i n : ℕ) (hn : 0 < n) :
     rw [sReal]
     have := dr
     field_simp
+    rw [div_pow]
+    field_simp [ne_of_gt dr] <;> ring
   have l := (rounded (↑(u^i*S)) hd).1
   have r : (↑(u^i*S):ℤ) < (↑(term u i n) + 1) * (↑(S^i*n):ℤ) := by
     rw [ht]; exact Int.lt_ediv_add_one_mul_self _ hd
