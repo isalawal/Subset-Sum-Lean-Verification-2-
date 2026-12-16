@@ -62,7 +62,6 @@ theorem raw (s : Pattern) (a : Plan P n M) (x : Phase P n) (ρ : Fin P)
       (div_le_self (by positivity) h1)
     apply le_of_eq
     field_simp
-    ring
   · simp [Trial.part,Trial.portion,hk]
 
 theorem at_phase (s : Pattern) (a : Plan P n M) (x : Phase P n) (ρ : Fin P)

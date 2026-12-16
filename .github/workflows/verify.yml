@@ -35,7 +35,7 @@ jobs:
           lean --version | grep 5045d0056413266e57c625dcd7c365b10e377c52
           export LEAN_PATH="$PWD/proofs:/tmp/mathlib/.lake/build/lib/lean:$(find /tmp/mathlib/.lake/packages -type d -path '*/build/lib/lean' | paste -sd: -)"
           sha256sum -c SOURCE_SHA256SUMS
-          python3 -u verify.py 2>&1 | tee verification.log
+          python3 -u resume_verify.py 2>&1 | tee verification.log
       - uses: actions/cache/save@v4
         if: ${{ always() && !cancelled() }}
         with:
