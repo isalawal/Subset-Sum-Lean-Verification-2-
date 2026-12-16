@@ -12,7 +12,7 @@ def build(m):
     if m in failed:
         raise RuntimeError("Blocked: "+m)
 
-    p = root/(m+".lean")
+    p = root/(m.replace(".", "/")+".lean")
     for dep in re.findall(r"^import\s+(\S+)", p.read_text(), re.M):
         if dep.split(".")[0] not in allowed:
             build(dep)
@@ -20,7 +20,7 @@ def build(m):
     print("BEGIN", m, flush=True)
     r = subprocess.run([
         "lean", "-j1", "-DElab.async=false",
-        "-s", "65536", "-o", m+".olean", m+".lean"
+        "-s", "65536", "-o", str(p.with_suffix(".olean").relative_to(root)), str(p.relative_to(root))
     ], cwd=root)
 
     if r.returncode:
@@ -30,7 +30,7 @@ def build(m):
     done.add(m)
     print("COMPILED", m, flush=True)
 
-for m in ["AliasPacket51", "TableBudget51"]:
+for m in ["AliasPacket51", "TableBudget51", "TableRealization51"]:
     try:
         build(m)
     except Exception as e:
