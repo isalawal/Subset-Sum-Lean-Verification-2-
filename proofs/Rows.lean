@@ -66,7 +66,7 @@ theorem sparse_mod (w : ℕ → ℤ) (P : ℕ) (U D : Mask) :
   apply sum_congr rfl
   intro i _
   by_cases h : i ∈ D
-  · simp [lift,signed,h,Int.neg_emod,Int.dvd_iff_emod_eq_zero]
+  · simp only [lift,signed,if_pos h,Int.neg_emod_eq_sub_emod,Int.sub_emod_emod]
   · simp [lift,signed,h]
 
 theorem decode_mod (P : ℕ) (a : Code) :

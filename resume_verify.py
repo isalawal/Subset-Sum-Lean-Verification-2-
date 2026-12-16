@@ -160,12 +160,13 @@ protected.update({"Fourier","Assembly51","LayerTransfer"})
 protected.update({"Dyadic","Decision","SmallLayerTheorem","Sampling","Keys"})
 protected.update({"Quarter","Checksums","Grouping","Combined","Coverage44"})
 protected.update({"Joint","HitMass"})
-assert len(protected)==437
-assert H("\n".join(sorted(protected)))=="65de203190b9f28263dea71d1e8b68c49ca544ef8d02383f6a1f9ef45ca8b7c7"
+protected.update({"Split","Occupancy44","Hit"})
+assert len(protected)==440
+assert H("\n".join(sorted(protected)))=="df9c51a40fc120dc04843e8b5490780eb1607973915d235818f461273a524bb5"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 437 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 440 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]
@@ -225,7 +226,98 @@ with ThreadPoolExecutor(max_workers=2) as pool:
                 print("FAILED",m,repr(e),flush=True)
                 failed.add(m)
 
-exec(compile(
-    s[s.index('\naudit = "import Lean\\n"'):],
-    str(v),"exec"
-),ns)
+def diagnostic_sweep():
+    import shutil,tempfile,time
+    print("DIAGNOSTIC ONLY: no results enter verified cache",flush=True)
+
+    with tempfile.TemporaryDirectory(prefix="lean-diag-") as tmp:
+        scratch=Path(tmp)/"proofs"
+        shutil.copytree(root,scratch)
+
+        env=os.environ.copy()
+        lp=env["LEAN_PATH"].split(os.pathsep)
+        assert Path(lp[0]).resolve()==root
+        env["LEAN_PATH"]=os.pathsep.join([str(scratch)]+lp[1:])
+
+        reachable=set(done)
+        failures=[]
+        blocked=[]
+        deadline=time.monotonic()+1200
+
+        def attempt(m,recovery=False):
+            p=scratch/(m.replace(".","/")+".lean")
+
+            for f in p.parent.glob(p.stem+".*"):
+                if f.is_file() and f.suffix!=".lean":
+                    f.unlink()
+
+            left=deadline-time.monotonic()
+            if left<=0:
+                return False
+
+            cmd=["lean","-j1","-DElab.async=false",
+                 "-Ddebug.proofAsSorry="+str(recovery).lower(),
+                 "-s","65536","-o",
+                 str(p.with_suffix(".olean").relative_to(scratch)),
+                 str(p.relative_to(scratch))]
+
+            try:
+                r=subprocess.run(cmd,cwd=scratch,env=env,
+                    stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                    text=True,errors="replace",
+                    timeout=min(300,left))
+
+                if r.returncode:
+                    print("DIAG ERROR",m,"recovery="+str(recovery),flush=True)
+                    print(r.stdout,flush=True)
+                    return False
+
+                return p.with_suffix(".olean").is_file()
+
+            except subprocess.TimeoutExpired as e:
+                print("DIAG TIMEOUT",m,"recovery="+str(recovery),flush=True)
+                if e.stdout:
+                    print(e.stdout,flush=True)
+                return False
+
+        for m in order:
+            if m in done:
+                continue
+
+            if not all(d in reachable for d in deps[m]):
+                blocked.append(m)
+                print("DIAG BLOCKED",m,flush=True)
+                continue
+
+            if time.monotonic()>=deadline:
+                blocked.append(m)
+                print("DIAG TIME BUDGET",m,flush=True)
+                continue
+
+            print("DIAG TEST",m,flush=True)
+
+            if attempt(m):
+                reachable.add(m)
+                print("DIAG TYPECHECK",m,"NOT VERIFIED",flush=True)
+            else:
+                failures.append(m)
+
+                if attempt(m,True):
+                    reachable.add(m)
+                    print("DIAG PLACEHOLDER",m,"NOT VERIFIED",flush=True)
+                else:
+                    print("DIAG RECOVERY BLOCKED",m,flush=True)
+
+        print("DIAG FAILURES",failures,flush=True)
+        print("DIAG BLOCKED MODULES",blocked,flush=True)
+        print("DIAGNOSTIC FINISHED: verified set unchanged",flush=True)
+
+try:
+    exec(compile(
+        s[s.index('\naudit = "import Lean\\n"'):],
+        str(v),"exec"
+    ),ns)
+except SystemExit:
+    if failed:
+        diagnostic_sweep()
+    raise

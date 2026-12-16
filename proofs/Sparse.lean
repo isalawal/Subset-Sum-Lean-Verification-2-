@@ -25,7 +25,7 @@ theorem restore (F : Finset ℕ) (R X Y : Finset ℕ) (hX : X ⊆ R) (hY : Y ⊆
     apply sum_congr rfl
     intro i _
     by_cases h : i ∈ F
-    · simp [reduce,signed,h,Int.neg_emod,Int.dvd_iff_emod_eq_zero]
+    · simp only [reduce,signed,if_pos h,Int.neg_emod_eq_sub_emod,Int.sub_emod_emod]
     · simp [reduce,signed,h]
   have inv : signed (signed w F) F = w := by
     funext i
