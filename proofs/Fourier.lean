@@ -59,6 +59,8 @@ theorem orthogonal (u : Fin P) :
     exact (mul_eq_zero.mp (show (char u - 1) * (∑ k, char (k*u)) = 0 by
       rw [sub_mul,one_mul,he,sub_self])).resolve_left (sub_ne_zero.mpr (char_ne u h))
 
+open scoped Fin.NatCast
+
 def weight (c : Fin n → ℕ) (S : Finset (Fin n)) := ∑ i ∈ S, c i
 def phase (x : Phase P n) (S : Finset (Fin n)) := char (∑ i ∈ S, x i)
 
@@ -108,7 +110,7 @@ theorem cancel (c : Fin n → ℕ) (x : Phase P n) (t : ℕ) :
   intro S _
   by_cases he : weight c S = t
   · simp [he]
-  · by_cases hm : (weight c S:Fin P) = t <;> simp [hm,he]
+  · by_cases hm : (weight c S:Fin P) = (t:Fin P) <;> simp [hm,he]
 
 /-- The sum over selected pattern values is exactly the quantity whose
 aliases must be removed. -/

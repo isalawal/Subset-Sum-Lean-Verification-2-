@@ -110,9 +110,9 @@ theorem collision_relation_count (U : Finset ℕ) (w : ℕ → ℤ) :
       ∑ R ∈ relationPairs U w, 2^((U \ (R.1 ∪ R.2)).card) := by
     apply Finset.sum_congr rfl
     intro R hR
-    simpa only [Finset.sum_const, nsmul_eq_mul, mul_one] using relation_fibre_card U w R hR
+    simpa [Finset.sum_const, nsmul_eq_mul] using relation_fibre_card U w R hR
   rw [he] at h
-  simpa only [Finset.sum_const, nsmul_eq_mul, mul_one] using h.symm
+  simpa [Finset.sum_const, nsmul_eq_mul] using h.symm
 
 /-- Weighted supersets of a fixed required set: a free coordinate contributes 2+1. -/
 theorem weighted_supersets : ∀ n : ℕ, ∀ D ∈ cubeSets n,
@@ -146,7 +146,7 @@ theorem weighted_supersets : ∀ n : ℕ, ∀ D ∈ cubeSets n,
             ∑ U ∈ cubeSets n, if D ⊆ U then 2^(n-U.card) else 0 := by
           apply Finset.sum_congr rfl
           intro U hU
-          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_not_mem (cubeSets_not_mem hU)
+          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_notMem (cubeSets_not_mem hU)
           have hs : D ⊆ insert n U ↔ D ⊆ U := by
             constructor
             · intro h i hi
@@ -171,7 +171,7 @@ theorem weighted_supersets : ∀ n : ℕ, ∀ D ∈ cubeSets n,
             ∑ U ∈ cubeSets n, if E ⊆ U then 2^(n-U.card) else 0 := by
           apply Finset.sum_congr rfl
           intro U hU
-          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_not_mem (cubeSets_not_mem hU)
+          have hc : (insert n U).card = U.card+1 := Finset.card_insert_of_notMem (cubeSets_not_mem hU)
           have hs : insert n E ⊆ insert n U ↔ E ⊆ U := by
             constructor
             · intro h i hi
@@ -184,7 +184,7 @@ theorem weighted_supersets : ∀ n : ℕ, ∀ D ∈ cubeSets n,
               · exact Finset.mem_insert_of_mem (h he)
           have hx : n+1-(insert n U).card = n-U.card := by rw [hc]; omega
           simp only [hx,hs]
-        rw [hlo,hup,zero_add,ih E hE,Finset.card_insert_of_not_mem hEn]
+        rw [hlo,hup,zero_add,ih E hE,Finset.card_insert_of_notMem hEn]
         have hx : n+1-(E.card+1) = n-E.card := by omega
         rw [hx]
 
@@ -201,7 +201,7 @@ theorem weighted_extension (n : ℕ) (D : Finset ℕ) (hD : D ∈ cubeSets n) :
     by_cases h : D ⊆ U
     · have huc := cubeSets_card_le hU
       have hdu := Finset.card_le_card h
-      have hcd : (U \ D).card = U.card-D.card := Finset.card_sdiff h
+      have hcd : (U \ D).card = U.card-D.card := Finset.card_sdiff_of_subset h
       have hexp : 2*(n-U.card)+(U.card-D.card) = (n-D.card)+(n-U.card) := by omega
       simp only [if_pos h, hcd]
       calc

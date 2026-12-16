@@ -189,7 +189,6 @@ theorem draw_mean_cube (L : Nat) (f : Draw → ℝ) :
   · intro i _ j _ h; exact Subtype.ext h
   · intro i hi; exact ⟨⟨i,hi⟩,mem_univ _,rfl⟩
   · intro i _
-    symm
     apply sum_bij (fun j _ => j.val)
     · intro j _; exact mem_range.mpr j.isLt
     · intro j _ k _ h; exact Fin.ext h

@@ -67,8 +67,8 @@ theorem prime_divisor_count (T : Finset ℕ) (n q R : ℕ)
 /-- Equal integer remainders imply that the modulus divides the absolute difference. -/
 theorem mod_collision_dvd (p : ℕ) (x y : ℤ)
     (h : x % (p : ℤ) = y % (p : ℤ)) : p ∣ (x-y).natAbs := by
-  have hx := Int.emod_add_ediv x (p : ℤ)
-  have hy := Int.emod_add_ediv y (p : ℤ)
+  have hx := Int.emod_add_mul_ediv x (p : ℤ)
+  have hy := Int.emod_add_mul_ediv y (p : ℤ)
   have hd : (p : ℤ) ∣ x-y := by
     refine ⟨x / (p : ℤ) - y / (p : ℤ), ?_⟩
     rw [mul_sub]
