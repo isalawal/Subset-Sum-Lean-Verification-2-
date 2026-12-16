@@ -36,7 +36,6 @@ theorem checksum_mean (n : ℕ) (f : G → ℝ) (d : G → Fin n → G)
       _ = _ := by simp [P]
   apply (div_le_div_of_nonneg_right H (by positivity : 0 ≤ N*P^2)).trans_eq
   field_simp
-  ring
 
 #print axioms phase_product
 #print axioms checksum_mean
