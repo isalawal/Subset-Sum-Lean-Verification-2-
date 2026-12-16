@@ -38,7 +38,7 @@ theorem failed_card (z : Problem) (d : Name) (L Q : ℕ) :
       exact ⟨fun i => (h i).1,fun i hi => (h i).2 ⟨(h i).1,hi⟩⟩
   have sub : goodDraws z d L ⊆ menu L := filter_subset _ _
   rw [he,Fintype.card_piFinset]
-  simp [card_sdiff sub,menu_card]
+  simp [Finset.card_sdiff_of_subset sub,menu_card]
 
 variable {z : Problem} {d : Name} {L n q : ℕ} {I J : Mask}
 

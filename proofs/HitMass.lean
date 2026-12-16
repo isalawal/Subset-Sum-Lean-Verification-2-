@@ -40,8 +40,7 @@ theorem directional (x : Phase P n) (I : Finset (Fin n)) (hc : 0 < (I.card:ℝ))
     rw [filterMeanTotal,sum_map_toList]
     change (I.card:ℝ)*(((∑ i ∈ I, z i/lambda₂)/I.card)*lambda₂) = ∑ i ∈ I, z i
     rw [←sum_div]
-    field_simp [lambda_pos.ne',hc.ne']
-    ring
+    field_simp [lambda_pos.ne',hc.ne'] <;> ring
   have h : |avg I t - d| ≤ err := avg_err I _ _ ht
   dsimp only
   rw [←mul]
@@ -103,8 +102,11 @@ theorem failure {p a D l : ℝ} {N : ℕ} (hp : p ≤ 1)
         have add (x y : ℝ) : unitWeight (x+y) = unitWeight x * unitWeight y := by
           simp [unitWeight,mul_add,Real.exp_add]
         rw [add]
-        field_simp [(lo ((a*D+eps)*l)).ne']
-        ring
+        generalize hB : unitWeight ((a*D+eps)*l) = b
+        have hb : b ≠ 0 := by
+          rw [← hB]
+          exact (lo _).ne'
+        field_simp [hb] <;> ring
       _ ≤ _ := mul_le_mul r h (by have := lo ((a*D+eps)*l); positivity) (by positivity)
   calc
     _ ≤ (Real.exp (-p))^N :=

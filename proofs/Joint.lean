@@ -187,7 +187,7 @@ theorem extension14 (n : ℕ) (D : Finset ℕ) (hD : D ∈ cubeSets n) :
     by_cases h : D ⊆ U
     · have hc := cubeSets_card_le hU
       have hd := card_le_card h
-      rw [if_pos h,if_pos h,card_sdiff h,show 12 = 6*2 from rfl,mul_pow,mul_assoc,
+      rw [if_pos h,if_pos h,Finset.card_sdiff_of_subset h,show 12 = 6*2 from rfl,mul_pow,mul_assoc,
         ←pow_add,show n-U.card+(U.card-D.card) = n-D.card by omega,mul_comm]
     · simp [h]
   rw [he,supersets7 n D hD,←mul_pow]

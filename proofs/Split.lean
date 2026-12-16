@@ -111,7 +111,7 @@ theorem opposite_mem (m : ℕ) {A : Finset ℕ} (ha : A ∈ exactLayer (2*m) m) 
     opposite m A ∈ exactLayer (2*m) m := by
   obtain ⟨hs,hc⟩ := mem_powersetCard.mp ha
   apply mem_powersetCard.mpr
-  exact ⟨sdiff_subset,by rw [opposite,card_sdiff hs,card_range,hc]; omega⟩
+  exact ⟨sdiff_subset,by rw [opposite,Finset.card_sdiff_of_subset hs,card_range,hc]; omega⟩
 
 theorem opposite_twice (m : ℕ) {A : Finset ℕ} (ha : A ∈ exactLayer (2*m) m) :
     opposite m (opposite m A) = A := by
