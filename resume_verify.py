@@ -61,6 +61,8 @@ for m in ['CanonicalLocal51', 'DirectInterval51', 'PrefixMenuFields51', 'Recover
 assert len(order)==562,len(order)
 visit("FinalConcrete51")
 assert len(order)==563,len(order)
+visit("FinalAliasLaw51")
+assert len(order)==564,len(order)
 
 seed=hashlib.sha256(
     v.read_bytes()
@@ -187,10 +189,13 @@ assert H("\n".join(sorted(protected)))=="7b38ddee72261c46e410e7ff2117533d5791754
 protected.add("DirectCoreCounts51")
 assert len(protected)==562
 assert H("\n".join(sorted(protected)))=="951bf1c7ca5d7fbda0dfcd60b3c6027f5c35b642a54e4bb426fb318371132c12"
+protected.add("FinalConcrete51")
+assert len(protected)==563
+assert H("\n".join(sorted(protected)))=="2cc05a01e307960d4efa21d4678e3d1c0a0cbc5e4d151e7478a1ee52327fde09"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 562 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 563 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]
