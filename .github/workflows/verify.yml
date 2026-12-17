@@ -15,10 +15,40 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install repair payload
-        if: ${{ hashFiles('Stage51_Run27_Repair_Payload.zip') != '' }}
+        if: ${{ hashFiles('Stage51_Run27_Repair_Payload*.zip') != '' }}
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/table-realization51"
+          # Accept only checksum-verified copies of the prepared payload.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge-base --is-ancestor 36d2475314f3fcbf53918cc389d0169718576d9f HEAD
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import hashlib
+          import subprocess
+          base = "36d2475314f3fcbf53918cc389d0169718576d9f"
+          canonical = Path("Stage51_Run27_Repair_Payload.zip")
+          expected = "3c76a551442e018867f19f6f63ccdea57c389bfb2a545a078ed18b1316096308"
+          changes = set(subprocess.check_output(
+              ["git", "diff", "--name-only", base, "HEAD"], text=True).splitlines())
+          candidates = sorted(Path(".").glob("Stage51_Run27_Repair_Payload*.zip"))
+          assert candidates, "Missing repair payload"
+          assert changes == {".github/workflows/verify.yml"} | {str(p) for p in candidates}, changes
+          for p in candidates:
+              assert p.is_file() and not p.is_symlink()
+              assert hashlib.sha256(p.read_bytes()).hexdigest() == expected, p
+          data = candidates[0].read_bytes()
+          for p in candidates:
+              if p != canonical:
+                  p.unlink()
+          canonical.write_bytes(data)
+          print("Normalized checksum-verified ZIP filename.")
+          PYCODE
+          git add -A -- 'Stage51_Run27_Repair_Payload*.zip'
+          if ! git diff --cached --quiet; then
+            git commit -m "Normalize verified repair payload filename [skip ci]"
+          fi
           echo '3c76a551442e018867f19f6f63ccdea57c389bfb2a545a078ed18b1316096308  Stage51_Run27_Repair_Payload.zip' | sha256sum -c -
           d="$(mktemp -d)"
           unzip -q Stage51_Run27_Repair_Payload.zip -d "$d"
