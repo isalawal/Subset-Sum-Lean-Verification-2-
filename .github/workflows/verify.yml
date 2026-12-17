@@ -14,58 +14,60 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Repair new integration module
+      - name: Install concrete alias module
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/table-realization51"
-          git merge-base --is-ancestor c74c057a45017d5e6cc41cb73c1b91e072ad0ec3 HEAD
+          git merge-base --is-ancestor e25aadee30b92c18cd62fe5c062322a4cc88c6d8 HEAD
           python3 - <<'PYCODE'
           from pathlib import Path
-          import hashlib, subprocess
-          base = "c74c057a45017d5e6cc41cb73c1b91e072ad0ec3"
-          source = Path("proofs/FinalConcrete51.lean")
-          manifest = Path("SOURCE_SHA256SUMS")
-          old_source = "729eaff4f6fea34fba868d8531734e4f0c1075f6d618423440db7630cc516764"
-          new_source = "76679905fe469961aac01759bd30ec6e4dc11039f6d9d1a488adaa0579c0cea7"
-          old_manifest = "f5d09b16daa36014cd5fa4c5c7ba97c810205c9e0a1edca5bf19642e7d7c789a"
-          new_manifest = "eb675e454fc94f545056014f8a540a972d91e30f340246058e5f6c78e9eef0eb"
+          import hashlib,base64,zlib,subprocess
+          base="e25aadee30b92c18cd62fe5c062322a4cc88c6d8"
+          proof=Path("proofs/FinalAliasLaw51.lean")
+          manifest=Path("SOURCE_SHA256SUMS")
+          resume=Path("resume_verify.py")
           def digest(p):
               return hashlib.sha256(p.read_bytes()).hexdigest()
-          def verify_all():
-              rows = manifest.read_text().splitlines()
-              assert len(rows) == 563
-              entries = dict((p,h) for h,p in (line.split("  ",1) for line in rows))
-              assert len(entries) == 563
+          def verify_all(n):
+              rows=manifest.read_text().splitlines()
+              assert len(rows)==n
+              entries=dict((p,h) for h,p in (line.split("  ",1) for line in rows))
+              assert len(entries)==n
               for name,h in entries.items():
                   assert name.startswith("proofs/") and name.endswith(".lean") and ".." not in Path(name).parts
-                  assert digest(Path(name)) == h, name
-          assert subprocess.check_output(["git","hash-object","verify.py"],text=True).strip() == "4d0d49a4a03f62f209296c4fa5b6911fe1cee6c6"
-          assert subprocess.check_output(["git","hash-object","resume_verify.py"],text=True).strip() == "599087ee61eb2f6decc3bdfa86baf4ecef9345c7"
-          verify_all()
-          changes = set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
-          if digest(source) == old_source:
-              assert changes == {".github/workflows/verify.yml"}, changes
-              assert digest(manifest) == old_manifest
-              patch = '--- a/proofs/FinalConcrete51.lean\n+++ b/proofs/FinalConcrete51.lean\n@@ -54,10 +54,12 @@\n   | zero =>\n     have he : S=∅ := by\n       ext i\n-      simp only [Finset.not_mem_empty,iff_false]\n-      intro hi\n-      have hh := (h i hi).1\n-      omega\n+      constructor\n+      · intro hi\n+        have hh := (h i hi).1\n+        omega\n+      · intro hi\n+        simp at hi\n     subst S\n     simp [directWeights51,Stage48.supp]\n   | succ k ih =>\n@@ -103,7 +105,7 @@\n   rcases mem_union.mp hm with h|h\n   · have hsmall := mem_range.mp (hA h)\n     have hf := (DirectRouteBridge.mask_getD51 a i.val).mp h\n-    simp [directPick51,flags,hsmall,hf]\n+    simp only [directPick51,if_pos hsmall,flags,hf] <;> decide\n   · change i.val∈Ico (2*Stage49.RAM.middle n) (n/2+Stage49.RAM.middle n) at h\n     obtain ⟨hlo,hhi⟩ := mem_Ico.mp h\n     have hsmall : ¬ (i.val<2*Stage49.RAM.middle n) := by omega\n@@ -122,7 +124,7 @@\n     have hsmall := mem_range.mp hr\n     have hfalse : a.getD i.val false=false :=\n       Bool.eq_false_iff.mpr (fun e=>hn ((DirectRouteBridge.mask_getD51 a i.val).mpr e))\n-    simp [directPick51,flags,hsmall,hfalse]\n+    simp only [directPick51,if_pos hsmall,flags,hfalse] <;> decide\n   · change i.val∈Ico (n/2+Stage49.RAM.middle n) n at h\n     obtain ⟨hlo,hhi⟩ := mem_Ico.mp h\n     have hd : Stage49.RAM.middle n≤n/2 := by unfold Stage49.RAM.middle; omega\n@@ -170,21 +172,21 @@\n \n /-- Physical Found on the same original tape when the concrete route\n takes the direct arm. No hypothesis about alias success occurs here. -/\n-theorem direct_route_found {n : Nat} (x : Instance n) (alias : List Instr)\n+theorem direct_route_found {n : Nat} (x : Instance n) (aliasCode : List Instr)\n     (m ρ : Memory x) (hg : Stage49.Bounds.guarded n x.bits) (hy : x.yes)\n     (hs : Seal x m (Stage49.Bounds.ticks n)) (hc : Copied x m)\n     (b : Bool)\n     (h : ConcretePrefix.actualRoute x (directEval x)\n       (tieList ρ (2^tieLog n) n 0)\n       (splitMask ρ (2*Stage49.RAM.middle n) (Stage49.RAM.middle n) n)=.inl b) :\n-    Found (Stage50.Path.source (directRoutedMiddle alias)) x m ρ := by\n+    Found (Stage50.Path.source (directRoutedMiddle aliasCode)) x m ρ := by\n   have hd : ConcretePrefix.isDirect x (tieList ρ (2^tieLog n) n 0)\n       (splitMask ρ (2*Stage49.RAM.middle n) (Stage49.RAM.middle n) n) := by\n     unfold ConcretePrefix.actualRoute at h\n     split at h\n     · assumption\n     · contradiction\n-  exact direct_found51 alias ρ m hg hy hs hc (2^tieLog n)\n+  exact direct_found51 aliasCode ρ m hg hy hs hc (2^tieLog n)\n     (DirectRouteBridge.canonical_ceiling51 (by have := hg.1; omega))\n     ((DirectRouteBridge.direct_event51 x ρ).mp hd)\n \n@@ -258,4 +260,5 @@\n #print axioms direct_route_true\n #print axioms direct_route_found\n #print axioms menus\n+end\n end Stage51.Probability.FinalConcrete\n'
-              subprocess.run(["git","apply","--check","-"],input=patch,text=True,check=True)
-              subprocess.run(["git","apply","-"],input=patch,text=True,check=True)
-              m = manifest.read_text()
-              row = old_source + "  proofs/FinalConcrete51.lean"
-              assert m.count(row) == 1
-              manifest.write_text(m.replace(row,new_source+"  proofs/FinalConcrete51.lean"))
+                  assert digest(Path(name))==h,name
+          assert subprocess.check_output(["git","hash-object","verify.py"],text=True).strip()=="4d0d49a4a03f62f209296c4fa5b6911fe1cee6c6"
+          if proof.exists():
+              assert digest(proof)=="c8e1f27cd50977098d49ba954f9de1df9683de800fdda9767c12158aa22d7882"
+              assert digest(manifest)=="b3f2f074bb9379176eda759220925c958b0eadc5acc5357d6c2db1a2d26e15d6"
+              assert digest(resume)=="ebd68e7249d3ccdb32dcb410a376d6ff44abf19ec33935cbb62d5418fda380b9"
+              verify_all(564)
           else:
-              assert changes == {".github/workflows/verify.yml","proofs/FinalConcrete51.lean","SOURCE_SHA256SUMS"}, changes
-          assert digest(source) == new_source
-          assert digest(manifest) == new_manifest
-          verify_all()
-          print("REPAIRED ONLY FinalConcrete51; ALL 562 PREVIOUS PROOF HASHES UNCHANGED.")
+              assert digest(manifest)=="eb675e454fc94f545056014f8a540a972d91e30f340246058e5f6c78e9eef0eb"
+              assert digest(resume)=="43e771627ba35eb985dcf303cdb2e8280f2ec1cbc4e4709cdb29d1506980418b"
+              changes=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
+              assert changes=={".github/workflows/verify.yml"},changes
+              verify_all(563)
+              proof.write_bytes(zlib.decompress(base64.b64decode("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")))
+              assert digest(proof)=="c8e1f27cd50977098d49ba954f9de1df9683de800fdda9767c12158aa22d7882"
+              manifest.write_text(manifest.read_text()+"c8e1f27cd50977098d49ba954f9de1df9683de800fdda9767c12158aa22d7882  proofs/FinalAliasLaw51.lean\n")
+              r=resume.read_text()
+              for a,b in [('assert len(order)==563,len(order)', 'assert len(order)==563,len(order)\nvisit("FinalAliasLaw51")\nassert len(order)==564,len(order)'), ('print("Validated total restored modules:",len(done),flush=True)', 'protected.add("FinalConcrete51")\nassert len(protected)==563\nassert H("\\n".join(sorted(protected)))=="2cc05a01e307960d4efa21d4678e3d1c0a0cbc5e4d151e7478a1ee52327fde09"\nprint("Validated total restored modules:",len(done),flush=True)'), ('ALL 562 PREVIOUSLY AUDITED MODULES RESTORED', 'ALL 563 PREVIOUSLY AUDITED MODULES RESTORED')]:
+                  assert r.count(a)==1,a
+                  r=r.replace(a,b)
+              resume.write_text(r)
+              assert digest(manifest)=="b3f2f074bb9379176eda759220925c958b0eadc5acc5357d6c2db1a2d26e15d6"
+              assert digest(resume)=="ebd68e7249d3ccdb32dcb410a376d6ff44abf19ec33935cbb62d5418fda380b9"
+              verify_all(564)
+          print("ONE NEW MODULE; ALL 563 PREVIOUS PROOF HASHES UNCHANGED.")
           PYCODE
+          python3 -m py_compile resume_verify.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- proofs/FinalConcrete51.lean SOURCE_SHA256SUMS
+          git add -- proofs/FinalAliasLaw51.lean SOURCE_SHA256SUMS resume_verify.py
           if ! git diff --cached --quiet; then
             git diff --cached --check
-            git commit -m "Repair final concrete integration proof [skip ci]"
+            git commit -m "Add concrete alias bank law and coverage candidate [skip ci]"
             git push origin HEAD:refs/heads/table-realization51
           fi
       - name: Install pinned Lean and Mathlib
@@ -83,7 +85,7 @@ jobs:
           path: .lean-compiled-cache
           key: table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            table51-lean-v1-Linux-X64-50048202035-1
+            table51-lean-v1-Linux-X64-50051128527-1
       - name: Compile and audit
         run: |
           set -o pipefail
