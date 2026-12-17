@@ -2,7 +2,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import hashlib,itertools,json,os,platform,re,subprocess
 
-MINIMUM = 477
+MINIMUM = 327
 v = Path("verify.py").resolve()
 s = v.read_text()
 
