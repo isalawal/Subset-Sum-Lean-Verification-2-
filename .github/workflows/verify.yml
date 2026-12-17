@@ -1,84 +1,73 @@
-name: Numerical Lean verification
+name: Stage 51 statistical core verification
 on:
   push:
+    branches: [table-realization51]
   workflow_dispatch:
-
 permissions:
   contents: write
-
+concurrency:
+  group: stage51-statistical
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Install combined candidate without committing
+      - name: Validate frozen baseline and install two proof candidates
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/table-realization51"
-          git merge-base --is-ancestor 76ffb5a407a89cd9c632d8862e2d7fefebdf06e6 HEAD
+          git merge-base --is-ancestor 85bb26e93854f0002c39940c95c448dad3d1b259 HEAD
           python3 - <<'PYCODE'
           from pathlib import Path
           import hashlib,base64,zlib,subprocess
-          base="76ffb5a407a89cd9c632d8862e2d7fefebdf06e6"
-          proof=Path("proofs/FinalNumericalRecovery51.lean")
-          manifest=Path("SOURCE_SHA256SUMS")
-          resume=Path("resume_verify.py")
-          debug=Path("debug/FinalNumericalRecovery51.lean")
-          primary=zlib.decompress(base64.b64decode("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"))
-          assert hashlib.sha256(primary).hexdigest()=="91fb2a1607db196f302b33637d66b8e6cb0e4e57cf7e917c4b79b662ee01ab4f"
-          candidate=debug.read_bytes() if debug.exists() else primary
-          # Future fixes may change ONLY the proof body of groups_eq.
-          assert len(candidate)<=65536
-          assert candidate.startswith(primary[:7255]) and candidate.endswith(primary[-11178:])
-          candidate.decode("utf-8")
-          candidate_hash=hashlib.sha256(candidate).hexdigest()
-          row=(candidate_hash+"  proofs/FinalNumericalRecovery51.lean\n").encode()
-          print("Candidate source:",str(debug) if debug.exists() else "embedded verified-scope repair")
-          print("Candidate SHA256:",candidate_hash)
-          def digest(p):
-              return hashlib.sha256(p.read_bytes()).hexdigest()
-          def verify_all(n):
-              rows=manifest.read_text().splitlines()
-              assert len(rows)==n
-              entries=dict((p,h) for h,p in (line.split("  ",1) for line in rows))
-              assert len(entries)==n
-              for name,h in entries.items():
-                  assert name.startswith("proofs/") and name.endswith(".lean") and ".." not in Path(name).parts
-                  assert digest(Path(name))==h,name
+          def digest(b):
+              return hashlib.sha256(b).hexdigest()
+          def install(name,data,h):
+              p=Path(name)
+              data=zlib.decompress(base64.b64decode(data))
+              assert digest(data)==h
+              if p.exists():
+                  assert p.read_bytes()==data
+              else:
+                  p.write_bytes(data)
+          m=Path("SOURCE_SHA256SUMS")
+          r=Path("resume_verify.py")
+          base=subprocess.check_output(["git","show","85bb26e93854f0002c39940c95c448dad3d1b259:SOURCE_SHA256SUMS"])
+          assert digest(base)=="694209ea6ddee19b33469dbe9900524be5d84d40541d04b3a45e303849296b98"
+          oldrows=base.decode().splitlines()
+          assert len(oldrows)==565
+          for row in oldrows:
+              h,p=row.split("  ",1)
+              assert digest(Path(p).read_bytes())==h,p
           assert subprocess.check_output(["git","hash-object","verify.py"],text=True).strip()=="4d0d49a4a03f62f209296c4fa5b6911fe1cee6c6"
-          if proof.exists():
-              assert proof.read_bytes()==candidate
-              assert manifest.read_bytes().endswith(row)
-              assert hashlib.sha256(manifest.read_bytes()[:-len(row)]).hexdigest()=="b3f2f074bb9379176eda759220925c958b0eadc5acc5357d6c2db1a2d26e15d6"
-              assert digest(resume)=="70264a8e9ceaf0828ff308c8f523e5bc84e71f82c8718d4b28a6d44e2904b9f9"
-              verify_all(565)
-          else:
-              assert digest(manifest)=="b3f2f074bb9379176eda759220925c958b0eadc5acc5357d6c2db1a2d26e15d6"
-              assert digest(resume)=="ebd68e7249d3ccdb32dcb410a376d6ff44abf19ec33935cbb62d5418fda380b9"
-              changes=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
-              assert ".github/workflows/verify.yml" in changes
-              assert changes<= {".github/workflows/verify.yml","debug/FinalNumericalRecovery51.lean"},changes
-              verify_all(564)
-              proof.write_bytes(candidate)
-              assert digest(proof)==candidate_hash
-              manifest.write_bytes(manifest.read_bytes()+row)
-              r=resume.read_text()
-              for a,b in [('assert len(order)==564,len(order)', 'assert len(order)==564,len(order)\nvisit("FinalNumericalRecovery51")\nassert len(order)==565,len(order)'), ('print("Validated total restored modules:",len(done),flush=True)', 'protected.add("FinalAliasLaw51")\nassert len(protected)==564\nassert H("\\n".join(sorted(protected)))=="8c255a0712d02d33e87374374e9c58091f4be02a3cabbbf076c8ee1759ec9303"\nprint("Validated total restored modules:",len(done),flush=True)'), ('ALL 563 PREVIOUSLY AUDITED MODULES RESTORED', 'ALL 564 PREVIOUSLY AUDITED MODULES RESTORED')]:
-                  assert r.count(a)==1,a
-                  r=r.replace(a,b)
-              resume.write_text(r)
-              assert manifest.read_bytes().endswith(row)
-              assert hashlib.sha256(manifest.read_bytes()[:-len(row)]).hexdigest()=="b3f2f074bb9379176eda759220925c958b0eadc5acc5357d6c2db1a2d26e15d6"
-              assert digest(resume)=="70264a8e9ceaf0828ff308c8f523e5bc84e71f82c8718d4b28a6d44e2904b9f9"
-              verify_all(565)
-          print("ONE COMBINED CANDIDATE; ALL 564 PREVIOUS PROOF HASHES UNCHANGED.")
+          install('proofs/RankVectorTransport51.lean','eNqlVk1vJDUQvfevKMSBaZh0NhJ7YESQwiIEKBlQJsolikaebve0Sdtu2e5MZpaVECAUjssd7RV+AXd+yvwSnu2erySzgGglmvZHVb16VX5uIRttHJ3r2YVhyvrB86NExNmvtFDuM8NmSXJ48E7ygqlCFMxx4neOKyu0op7Sjm64Ubw+YG0hHC/SjE5oyhU3IqeyreuDW547bQgBbqhmsyz50lHBazHhBt7qOUl2wy0pTXnNhCSHF62sM23uyFXcj3LDEdixSc0PvKNkIr6FW48Brgth84qZKQ/bS3HHCzo/OSPDS6G45MplycFhopjktmE5p5FjU/78KPvG6AmbiFq4eXYOt5cB6pqLRDdcPbU5zn34UTZisqmFmtLnQlneGdgcPwW9qJm1Imc1fSqmXzc+W21sopCNlk0bkiEbs0hgPNZNSEiyuy84M27CmbN09Cw8SXLLjAgmL8/okgZ0MW/4+698bQ7oPHCr9U3bkLBg0LG6T5PWkVYg2DNmSSj/ApJGWc5MQcxwYreANeVFRuCn4CXVonTBW2+EGDErOkupx+NwZbz85Uda/vx6lCaEp1di9QwTv9Il9pasricsv8GkHxr8DplL/ZAGx7AQJVV+1tDHK4eonKLSx1m++d30K7N880ea3YI9XlsUtXOZJNioDZchqbHkTD2CWvnxKBtq1L5x8w7ivgSoN434AvzlT7+l2+n4cbSvMLe8/57Mjp8+TckEmMcRvQmgkWuw8vjOt0mfYl/vFKegVaLURtKIqlGa8VtYD45pMocZetlb9Jb3rxFteX+/U7cQMT3sxdEgAD6OEL2BDAajPvzJ3V3es1ZTQ0d4Y02DxrCtHOMkIeEWzeFrcvzJugSSy3EInMmGNvXwfv76E93kjA42ITa/YzitbzNtDE6FcfOH5mSpwh8Pbio0JN7fA8d7XYHBsGYfrFm/NohUEI3aicMJySBWK+cRY+DgxIQjGwrX45lQQU1i7J0EJVUyGNdoLuNLxDM7l9IDkP1KIuaWb4/Y+9xBBunLhD11/VBc/6wKvOqWY9ktWEgvXZnr6HUfy9U+ZqIYnOR5K9vaKzWjWaUhGZ0Et9ZLFWd5RQV0PejBTR9B8hrijaUFR7SGzddywDa+rk6Kgi6vqddsHRd/vBfxmA/oVFi3WQHg7+jq2nfUIrybwcBYP9xy2sD8gwY0EJQxolfQK85wbbC6hYo6Dqe67JRdoV7OK71b5VQxG9YsxD0ct6RVBTdIquAQ4wLiT6uzFnUQ9xhVgKpNEOcnNiaSubziNqMLbPSKitsIbQO3DqVDC2kDvpDATFh/HzbAwrx428DcSqIiRBtV6uVF5O3V/9YrFGitT37HRadUP3SWw5XehtLs7oja1nswuVa+qFoNSOVnHnQXfNj1Z9SJUESI3VYde+t7Y4TD6QE+S2mBrelanDoyguCFHUNaPBA+lKKNl/owfkKwWixCX9JMuCp0UWhRxDdlHca2zXNsFxUmQyDUNO/gjiEVjxS40zq42Jvmf051y458Rz/eEls8BR1INmL/Z4TbcJ6gb1+gyGq6pnXztKrUdbGJuLO4uRw2TxQcf03EVSBfwRt7akD7XhRbKT554z0kW4bL5+k8/Yt8S2LxOtt8EgTr3fQ6Kd2Zi3q7gt+POn29BXy8KlfybmPggdid0NJuIj2Y3z7xCUTF///rr82/ARj4vWk=','31c1b0f154e1d128d783a6835d0f65bdafc6198fe9500cebe34869631d51f696')
+          install('proofs/ConcreteRankTransport51.lean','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','8fc9b1acec56a2a3f95e4e4d4e393a6120b8ab03f6291cad80c24610893bd170')
+          new=base
+          for name in ("RankVectorTransport51","ConcreteRankTransport51"):
+              path="proofs/"+name+".lean"
+              new+=(digest(Path(path).read_bytes())+"  "+path+"\n").encode()
+          assert digest(new)=="b0ab231066dd4b0a7a8213ac336cab5d2240660675f44e2192c7a7dc2e91d8dc"
+          assert m.read_bytes() in (base,new)
+          m.write_bytes(new)
+          old=subprocess.check_output(["git","show","85bb26e93854f0002c39940c95c448dad3d1b259:resume_verify.py"])
+          assert digest(old)=="70264a8e9ceaf0828ff308c8f523e5bc84e71f82c8718d4b28a6d44e2904b9f9"
+          text=old.decode()
+          for a,b in [('assert len(order)==565,len(order)', 'assert len(order)==565,len(order)\nvisit("RankVectorTransport51")\nvisit("ConcreteRankTransport51")\nassert len(order)==567,len(order)'), ('print("Validated total restored modules:",len(done),flush=True)', 'protected.add("FinalNumericalRecovery51")\nassert len(protected)==565\nassert set(order[:565])==protected\nassert H("\\n".join(sorted(protected)))=="a2d984d01d3533f4c7f188c6d76ce8d0e0eb9a6fd0c7583a8a3cbdb55aff8c9a"\nprint("Validated total restored modules:",len(done),flush=True)'), ('ALL 564 PREVIOUSLY AUDITED MODULES RESTORED', 'ALL 565 PREVIOUSLY AUDITED MODULES RESTORED')]:
+              assert text.count(a)==1,a
+              text=text.replace(a,b)
+          assert digest(text.encode())=="3df6d04eb7aef79eb406eb8163d97992c7f3a4ac31ff9c52cdef56025e7c34fa"
+          assert r.read_bytes() in (old,text.encode())
+          r.write_text(text)
+          compile(text,"resume_verify.py","exec")
+          print("565 prior proof hashes unchanged; two new candidates installed.")
           PYCODE
-          python3 -m py_compile resume_verify.py
       - name: Install pinned Lean and Mathlib
         run: |
+          set -euo pipefail
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan.sh
           sh /tmp/elan.sh -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -92,10 +81,10 @@ jobs:
           path: .lean-compiled-cache
           key: table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            table51-lean-v1-Linux-X64-50069067976-1
-      - name: Compile and audit
+            table51-lean-v1-Linux-X64-50118608553-1
+      - name: Compile only new modules and audit
         run: |
-          set -o pipefail
+          set -euo pipefail
           export ELAN_TOOLCHAIN="leanprover/lean4:v4.34.1"
           lean --version | grep 5045d0056413266e57c625dcd7c365b10e377c52
           export LEAN_PATH="$PWD/proofs:/tmp/mathlib/.lake/build/lib/lean:$(find /tmp/mathlib/.lake/packages -type d -path '*/build/lib/lean' | paste -sd: -)"
@@ -104,14 +93,16 @@ jobs:
       - name: Publish only after complete successful kernel audit
         run: |
           set -euo pipefail
-          grep -q '^AUDITED FinalNumericalRecovery51$' verification.log
-          test "$(grep -c '^AUDITED ' verification.log)" = 565
+          grep -q '^ALL 565 PREVIOUSLY AUDITED MODULES RESTORED$' verification.log
+          grep -q '^AUDITED RankVectorTransport51$' verification.log
+          grep -q '^AUDITED ConcreteRankTransport51$' verification.log
+          test "$(grep -c '^AUDITED ' verification.log)" = 567
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- proofs/FinalNumericalRecovery51.lean SOURCE_SHA256SUMS resume_verify.py
+          git add -- proofs/RankVectorTransport51.lean proofs/ConcreteRankTransport51.lean SOURCE_SHA256SUMS resume_verify.py
           if ! git diff --cached --quiet; then
             git diff --cached --check
-            git commit -m "Add verified combined numerical and witness recovery [skip ci]"
+            git commit -m "Add verified statistical rank and guard transport [skip ci]"
             git push origin HEAD:refs/heads/table-realization51
           fi
       - uses: actions/cache/save@v4
