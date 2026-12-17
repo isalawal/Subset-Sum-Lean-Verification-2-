@@ -59,6 +59,8 @@ assert len(order)==477,len(order)
 for m in ['CanonicalLocal51', 'DirectInterval51', 'PrefixMenuFields51', 'RecoveryTransport51', 'Packed50', 'Signed50', 'Support', 'Stage49.ram.proof.Recovery', 'SparseSet50', 'Compact50', 'Pass50', 'Stage49.bounds.proof.Reserve', 'Exact50', 'Code50', 'Run50', 'Move50', 'Lookup51', 'Enum51', 'Compose51', 'ComposeBanks51', 'BuildBoth51', 'LayoutLookup51', 'Allocator51', 'PackWeights51', 'PrepScalars51', 'PackedKeys51', 'CoreDims51', 'GatherCores51', 'Handoff51', 'MiddleBanks51', 'Ordinary51', 'Arena51', 'PrimeSuccess51', 'Reach', 'WordDP', 'Hybrid', 'Stage49.ram.proof.Driver', 'Solver', 'ProbeRAM', 'Digits50', 'Borrow50', 'Carry50', 'Open50', 'PrimeTrace51', 'DirectScan51', 'Frames51', 'EmitStore50', 'Saturate50', 'Scalar50', 'EmitLoop50', 'RetryMask50', 'Check50', 'Mask50', 'Find50', 'Emit50', 'MaskCost50', 'Layout50', 'Endgame50', 'Start50', 'Join50', 'Opening51', 'Route51', 'Routed51', 'DirectBuild51', 'AliasPrimary51', 'Stage49.ram.proof.Lookup', 'AliasVisit51', 'AliasTraverse51', 'FrozenCharge51', 'ConcreteCell51', 'DirectArms51', 'DirectMerge51', 'DirectSelect51', 'RouteOutputs51', 'DirectBoundary51', 'DirectResources51', 'DirectCoreCounts51', 'DirectRouteBridge51', 'LabelBank51', 'ResidualEmit51', 'PacketMul51', 'PhysicalTape51', 'RankRuns51', 'Representative51', 'ResidualTrace51']:
     visit(m)
 assert len(order)==562,len(order)
+visit("FinalConcrete51")
+assert len(order)==563,len(order)
 
 seed=hashlib.sha256(
     v.read_bytes()
@@ -182,10 +184,13 @@ assert H("\n".join(sorted(protected)))=="ee1af67923c959e1fc8a137f8d4449c6be428ee
 protected.update(['CanonicalLocal51', 'ConcreteCell51', 'DirectInterval51', 'DirectResources51'])
 assert len(protected)==561
 assert H("\n".join(sorted(protected)))=="7b38ddee72261c46e410e7ff2117533d5791754dbc5ab86452ec875d26220ccc"
+protected.add("DirectCoreCounts51")
+assert len(protected)==562
+assert H("\n".join(sorted(protected)))=="951bf1c7ca5d7fbda0dfcd60b3c6027f5c35b642a54e4bb426fb318371132c12"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 561 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 562 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]
