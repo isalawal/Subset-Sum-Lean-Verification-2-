@@ -85,7 +85,7 @@ private theorem direct_width_mono51 (n d side : Nat) (a flag : Nat → Nat)
   exact (direct_width_extend51 n d side a flag i j).1
 
 private theorem direct_no_pick51 (n d side : Nat) (a flag : Nat → Nat)
-    (i k : Nat) (h : ∀ j, i≤j → j<i+k → ¬directPick51 n d side flag j) :
+    (i k : Nat) (h : ∀ j : Nat, i ≤ j → j < (i + k) → ¬ directPick51 n d side flag j) :
     directWeights51 n d side a flag (i+k)=directWeights51 n d side a flag i := by
   induction k with
   | zero => simp
@@ -187,7 +187,8 @@ theorem direct_sum_pair_room51 {n N : Nat} (x : Instance n)
   · intro v hv u hu
     have h := direct_value_le51 n (Stage49.RAM.middle n) 0 a flag E ha n v hv
     have h' := direct_value_le51 n (Stage49.RAM.middle n) 1 a flag E ha n u hu
-    exact lt_of_le_of_lt (by omega) hroom
+    have hsum : v+u≤n*E+n*E := Nat.add_le_add h h'
+    exact lt_of_le_of_lt (hsum.trans_eq (by ring)) hroom
 
 /-- The exact target endpoint fits the official word. -/
 theorem direct_target_room51 {n N : Nat} (x : Instance n) (hn : 2^256≤n)
@@ -218,7 +219,7 @@ theorem direct_target_room51 {n N : Nat} (x : Instance n) (hn : 2^256≤n)
     packed banks: F=allocEnd (A+4d) d d U U. It reserves eight C slots.
     This strengthens the older ordinary_arena_room bound just enough
     for the existing direct acceptance theorem, without moving banks. -/
-theorem direct_arena_room51 {n b N : Nat} (hn : 2^256≤n)
+theorem direct_arena_room_arithmetic51 {n b N : Nat} (hn : 2^256≤n)
     (hN : Stage49.Ties.Ceiling n N) (f : Nat → Nat)
     (hf : ∀ j, j<2*Stage49.RAM.middle n → f j≤2^b*(49*n^2)) :
     let d := Stage49.RAM.middle n
@@ -279,5 +280,5 @@ theorem direct_arena_room51 {n b N : Nat} (hn : 2^256≤n)
 #print axioms direct_prefix_cap51
 #print axioms direct_sum_pair_room51
 #print axioms direct_target_room51
-#print axioms direct_arena_room51
+#print axioms direct_arena_room_arithmetic51
 end Stage51.Composition

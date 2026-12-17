@@ -39,7 +39,7 @@ private theorem sum_selected_insert (a : Nat → Nat) (S : Finset Nat)
       · intro i hi
         obtain ⟨hne,hit⟩ := mem_erase.mp hi
         exact (mem_insert.mp (ht hit)).resolve_left hne
-      · rw [add_comm,sum_erase_add _ h]; exact hv
+      · rw [add_comm,sum_erase_add _ _ h]; exact hv
     · left
       exact ⟨T,fun i hi => (mem_insert.mp (ht hi)).resolve_left (fun e => h (e ▸ hi)),hv⟩
   · rintro (⟨T,ht,hv⟩|⟨T,ht,hv⟩)
@@ -93,7 +93,7 @@ theorem mask_getD51 (bs : List Bool) (i : Nat) :
   | cons b bs ih =>
     cases i with
     | zero => simpa using MaskTransport.mask_zero b bs
-    | succ i => rw [Nat.succ_eq_add_one,MaskTransport.mask_succ,List.getD_cons_succ]; exact ih i
+    | succ i => rw [MaskTransport.mask_succ,List.getD_cons_succ]; exact ih i
 
 private theorem selected_true51 (bs : List Bool) (d : Nat) (h : bs.length=2*d) :
     selected (fun i => (bs.getD i false).toNat) 0 (2*d)=MaskTransport.maskOf bs := by

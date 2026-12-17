@@ -24,7 +24,7 @@ theorem firstGood_physical {w d k r z s : Nat} (ρ : Nat → BitVec w)
       · intro i hi; omega
       · rw [←hz]; exact hg
     · simp only [firstGood,hg,if_false] at h
-      obtain ⟨j,hj,hs,hz,hr,hyes⟩ := ih (r+1) h
+      obtain ⟨j,hj,hs,hz,hr,hyes⟩ := ih h
       refine ⟨j+1,by omega,by omega,?_,?_,hyes⟩
       · rwa [show r+1+j=r+(j+1) by omega] at hz
       · intro i hi
@@ -82,7 +82,8 @@ theorem candidate_read_opening51 {w : Nat} (ρ : Nat → BitVec w)
           (fun bank hs => K (bank,hs))) phases
           (fun hs => .leaf (s.accept u a P phases hs)))).tape)
   simp only [Nat.zero_add] at h
-  rw [h]
+  refine h.trans ?_
+  simp only
   split <;> rfl
 
 /-- No random rank word is consumed for either zero or direct menus;
@@ -126,9 +127,10 @@ theorem pattern_read_physical51 {w : Nat} (ρ : Nat → BitVec w) (P : Nat)
   rw [labels_tape,labels_read]
   unfold patternRead51
   cases h : s.matchMenu (labelsRead ρ P s.odds r) with
-  | none => rfl
+  | none => simp only [h] <;> rfl
   | some a =>
     rcases a with ⟨d,direct⟩
+    simp only [h]
     rw [ranks_read_physical51]
 
 def patternsRead51 {w : Nat} (ρ : Nat → BitVec w) (P : Nat) :
@@ -154,6 +156,7 @@ theorem patterns_read_physical51 {w : Nat} (ρ : Nat → BitVec w) (P : Nat)
     | none => rfl
     | some a =>
       rcases a with ⟨z,t⟩
+      simp only
       rw [ih]
       split <;> rfl
 
@@ -182,8 +185,11 @@ theorem row_read_physical51 {w : Nat} (ρ : Nat → BitVec w) (n L q P : Nat)
   | some a =>
     rcases a with ⟨b,t⟩
     cases e : spec b with
-    | none => rfl
-    | some ss => rw [patterns_read_physical51]; split <;> rfl
+    | none => simp only [e] <;> rfl
+    | some ss =>
+      simp only [e]
+      rw [patterns_read_physical51]
+      split <;> rfl
 
 /-- The sequential residual histories share one phase list and one
 advancing physical cursor. This decoder never redraws the base phase. -/
@@ -213,6 +219,7 @@ theorem probes_read_physical51 {w : Nat} (ρ : Nat → BitVec w) (n L q P : Nat)
     | none => rfl
     | some a =>
       rcases a with ⟨⟨b,hs⟩,t⟩
+      simp only
       rw [ih]
       split <;> rfl
 
@@ -237,6 +244,7 @@ theorem shared_suffix_read51 {w : Nat} (ρ : Nat → BitVec w) (n q r : Nat)
   | none => rfl
   | some a0 =>
     rcases a0 with ⟨z,t⟩
+    simp only
     rw [probes_read_physical51]
     split <;> rfl
 

@@ -113,7 +113,7 @@ theorem packet_mul_digit_trace51
   have vd : (v 30).toNat=D := by simpa [v,c,b,a,wr] using dst
   have vf : (v 127).toNat≤D := by simpa [v,c,b,a,wr] using fence
   have t9 := store (a:=30) (b:=35) t8' (e 26 (by decide)) (by decide) (by decide)
-    (by rw [vd]; exact vf) (by rw [vd]; exact ds)
+    (by rw [vd]; exact vf) (by rw [vd]; omega)
   let h := wr v D (sum%m 21)
   have t9' : Traced P ρ ⟨p+18,r,m⟩ 9 ⟨p+27,r,h⟩ := by
     simpa only [vd,h,show v 35=sum%m 21 by rfl] using t9
@@ -128,11 +128,11 @@ theorem packet_mul_digit_trace51
   have t12 := branch (a:=83) (b:=82) (i:=p+16) t11' (e 29 (by decide)) (by decide) (by decide)
   rw [ite_eq_left lt] at t12
   have digit : (u D).toNat=sum.toNat%B := by
-    simp only [u,h,wr,if_neg (show D≠28 by omega),if_neg (show D≠30 by omega),if_pos rfl]
+    simp only [u,h,wr,if_neg (show D≠28 by omega),if_neg (show D≠30 by omega),if_pos rfl,if_true]
     rw [BitVec.toNat_umod,radix]
   have carry : (u 29).toNat=sum.toNat/B := by
     simp only [u,h,wr,if_neg (by decide : (29:Nat)≠28),
-      if_neg (by decide : (29:Nat)≠30),if_neg (show 29≠D by omega),v,if_pos rfl]
+      if_neg (by decide : (29:Nat)≠30),if_neg (show 29≠D by omega),v,if_pos rfl,if_true]
     rw [BitVec.toNat_udiv,radix]
   have pd : (u 30).toNat=D+1 := by simpa [u,wr] using alloc_add_exact dst one droom
   have pj : (u 28).toNat=(m 28).toNat+1 := by

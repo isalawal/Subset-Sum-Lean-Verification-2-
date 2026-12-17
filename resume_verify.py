@@ -2,7 +2,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import hashlib,itertools,json,os,platform,re,subprocess
 
-MINIMUM = 327
+MINIMUM = 477
 v = Path("verify.py").resolve()
 s = v.read_text()
 
@@ -173,10 +173,13 @@ protected.add('TableRealization51')
 assert len(protected)==477
 assert set(order[:477])==protected
 assert H("\n".join(sorted(protected)))=="a5c38b8bf9023b9c3d2fc10af15b66aaec0fc9491604e3efe9362567fd01a950"
+protected.update(['AliasPrimary51', 'AliasTraverse51', 'AliasVisit51', 'Allocator51', 'Arena51', 'Borrow50', 'BuildBoth51', 'Carry50', 'Check50', 'Code50', 'Compact50', 'Compose51', 'ComposeBanks51', 'CoreDims51', 'Digits50', 'DirectArms51', 'DirectBoundary51', 'DirectBuild51', 'DirectMerge51', 'DirectScan51', 'DirectSelect51', 'Emit50', 'EmitLoop50', 'EmitStore50', 'Endgame50', 'Enum51', 'Exact50', 'Find50', 'Frames51', 'GatherCores51', 'Handoff51', 'Hybrid', 'Join50', 'LabelBank51', 'Layout50', 'LayoutLookup51', 'Lookup51', 'Mask50', 'MaskCost50', 'MiddleBanks51', 'Move50', 'Open50', 'Opening51', 'Ordinary51', 'PackWeights51', 'Packed50', 'PackedKeys51', 'Pass50', 'PrefixMenuFields51', 'PrepScalars51', 'PrimeSuccess51', 'PrimeTrace51', 'ProbeRAM', 'RankRuns51', 'Reach', 'Representative51', 'ResidualEmit51', 'ResidualTrace51', 'RetryMask50', 'Route51', 'RouteOutputs51', 'Routed51', 'Run50', 'Saturate50', 'Scalar50', 'Signed50', 'Solver', 'SparseSet50', 'Stage49.bounds.proof.Reserve', 'Stage49.ram.proof.Driver', 'Stage49.ram.proof.Lookup', 'Stage49.ram.proof.Recovery', 'Start50', 'Support', 'WordDP'])
+assert len(protected)==552
+assert H("\n".join(sorted(protected)))=="67b393284bc9c6c51a807cbbb65c472dddbb6b62c2836eceb33424fef53f8d0f"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 477 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 552 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]

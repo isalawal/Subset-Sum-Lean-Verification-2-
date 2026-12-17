@@ -91,6 +91,7 @@ theorem signed_shift_bound {n m k : Nat} (hm : m=487*n/1000) (hk : k=5981*m/2000
   have hbin : m.choose k*5981^k*1994019^(m-k)≤2000000^m := by
     have ht : (2000000:Nat)^m=∑ i∈range (m+1), (5981:Nat)^i*1994019^(m-i)*m.choose i := by
       rw [show (2000000:Nat)=5981+1994019 by decide,add_pow]
+      simp
     rw [ht]
     simpa [mul_comm,mul_left_comm,mul_assoc] using
       (single_le_sum (f:=fun i => (5981:Nat)^i*1994019^(m-i)*m.choose i)

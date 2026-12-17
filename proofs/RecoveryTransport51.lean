@@ -1,5 +1,6 @@
 import PhaseValues51
 import Wrap50
+import Decode50
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-! Selective exact-mathematics port of Decision, WitnessPhase, Nibble,
@@ -37,7 +38,11 @@ theorem character_add (v w : Fin P) : character (v+w)=character v*character w :=
   have ha : angle v+angle w=angle (v+w)+(k:ℝ)*(2*Real.pi) := by
     unfold angle
     field_simp
-    linear_combination -(2*Real.pi)*h
+    first
+    | linear_combination -h
+    | linear_combination -(2*Real.pi)*h
+    | linear_combination h
+    | linear_combination (2*Real.pi)*h
   unfold character
   rw [←Complex.exp_add,←add_mul,←Complex.ofReal_add,ha,Complex.ofReal_add,add_mul,Complex.exp_add]
   have he : (((k:ℝ)*(2*Real.pi):ℝ):ℂ)*Complex.I=(k:ℂ)*(2*Real.pi*Complex.I) := by
@@ -111,8 +116,8 @@ theorem probe_list (v : Phase P n) (i : Fin n) :
       else (phaseValues v).getD k.val 0)=(phaseValues (probe v (some i))).getD k.val 0
     rw [phase_getD,phase_getD]
     by_cases e : i=k
-    · subst k
-      simp [probe,offset,Fin.val_add,turn]
+    · have hv : i.val=k.val := congrArg Fin.val e
+      simp [e,hv,probe,offset,Fin.val_add,turn]
     · have hne : i.val≠k.val := fun h => e (Fin.ext h)
       simp [hne,probe,offset,e]
 
@@ -127,7 +132,7 @@ private theorem cost_lt {B : Nat} (v : TieVector n B) (S : Finset (Fin n)) :
       _≤∑ _i∈S,B := sum_le_sum fun i _ => (v i).isLt
       _=_ := by simp
   have hc : S.card≤n := (card_le_univ _).trans_eq (Fintype.card_fin _)
-  exact (Nat.lt_succ_of_le (h.trans (Nat.mul_le_mul_right _ hc))).trans_eq (Nat.add_comm _ _)
+  exact (Nat.lt_succ_of_le (h.trans (Nat.mul_le_mul_right _ hc))).trans_eq (by omega)
 
 private theorem encode_weight (x : Instance n) (v : TieVector n (2^tieLog n))
     (S : Finset (Fin n)) :
@@ -159,7 +164,6 @@ theorem isolated_signal (x : Instance n) (u : List Nat) (hu : ConcretePrefix.tie
   have hpos : 0<targets n := by unfold targets; omega
   have hcostR : cost ties R<targets n := cost_lt ties R
   have he := congrArg (fun a => a/targets n) h
-  dsimp only at he
   rw [Nat.add_comm, Nat.add_mul_div_left _ _ hpos,Nat.div_eq_of_lt hcostR,
     Nat.add_comm (targets n*x.t),Nat.add_mul_div_left _ _ hpos,Nat.div_eq_of_lt j.isLt,
     zero_add,zero_add] at he
@@ -211,14 +215,7 @@ theorem decode_bits (hP : 2≤P) (v : Phase P n) (S : Finset (Fin n))
 
 theorem clip_bit (u v : Int) :
     14≤clip n u v ↔ 14≤32*|(v:ℝ)/scale n-(u:ℝ)/scale n| := by
-  have hs : 0<scale n := Nat.pow_pos (by decide)
-  have h : (0:ℝ)<scale n := by exact_mod_cast hs
-  have e : ((u-v).natAbs:ℝ)=|(u:ℝ)-v| := by
-    have ee := congrArg (fun z : Int => (z:ℝ)) (Int.abs_eq_natAbs (u-v)).symm
-    simpa only [Int.cast_natCast,Int.cast_abs,Int.cast_sub] using ee
-  rw [clip,le_min_iff,and_iff_right (by decide),Nat.le_div_iff_mul_le hs,
-    ←sub_div,abs_div,abs_of_pos h,←mul_div_assoc,le_div_iff₀ h,abs_sub_comm,←e]
-  norm_cast
+  exact (Stage50.Wire.clipped (n:=n) u v).trans (Stage49.Probe.significant _)
 
 theorem center_small {D : Nat} {v : Int} (hd : 0<D) (hv : |(v:ℝ)/D|<2) :
     center D v=v := by
@@ -242,8 +239,14 @@ theorem value_mask {T : Nat} (c : Fin n → Nat) (d : Signal n T) (j : Fin T) :
   rw [value,List.sum_ofFn,weight,sum_filter]
   apply sum_congr rfl
   intro i _
-  simp only [pair,clip_bit,bit,evaluate,point,Complex.sub_re,Complex.sub_im]
-  split_ifs <;> rfl
+  have hc : (14 ≤ (pair d j i).1 ∨ 14 ≤ (pair d j i).2) ↔
+      bit (evaluate d j (some i)-evaluate d j none) := by
+    exact or_congr (clip_bit (n:=n) (d j none).1 (d j (some i)).1)
+      (clip_bit (n:=n) (d j none).2 (d j (some i)).2)
+  by_cases h : 14 ≤ (pair d j i).1 ∨ 14 ≤ (pair d j i).2
+  · simp only [if_pos h,if_pos (hc.mp h)]
+  · have h' : ¬bit (evaluate d j (some i)-evaluate d j none) := fun hb => h (hc.mpr hb)
+    simp only [if_neg h,if_neg h']
 
 /-- Actual wrapped integer nibble test, not an abstract norm oracle. -/
 theorem one_row {T : Nat} (x : Instance n) (d : Signal n T) (hP : 2≤P)
