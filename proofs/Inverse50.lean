@@ -80,12 +80,15 @@ def stream (z : Problem) (t : Fin T → ℤ) (a : Bank T C Q) (i : Fin T) :=
 theorem stream_iff (z : Problem) (t : Fin T → ℤ) (a : Bank T C Q) (i : Fin T) (d : Name) :
     d ∈ stream z t a i ↔ d ∈ result z t a i := by
   simp only [stream,List.mem_flatMap,mem_toList,mem_univ,true_and,trial_iff,
-    result,mem_biUnion,dictionary,finds]
+    result,mem_biUnion,mem_univ,true_and]
   constructor
   · rintro ⟨j,l,h⟩
-    exact ⟨j,Finset.mem_filter.mpr ⟨(class_present _ _).mpr (sound h).1,l,h⟩⟩
+    refine ⟨j,?_⟩
+    have hf : finds (slot z (t i) j) d (a (i,j)) := ⟨l,h⟩
+    exact mem_filter.mpr ⟨(class_present _ _).mpr (sound h).1,hf⟩
   · rintro ⟨j,hj⟩
-    obtain ⟨_,l,h⟩ := Finset.mem_filter.mp hj
+    have hf : finds (slot z (t i) j) d (a (i,j)) := (mem_filter.mp hj).2
+    obtain ⟨l,h⟩ := hf
     exact ⟨j,l,h⟩
 
 #print axioms choice

@@ -32,14 +32,14 @@ private theorem score_identification (z : Fin P) :
       marginal P rCoeffs (angleAt z+angleAt w) := by
     rw [filterF,filter_marginal]
     unfold Stage47.marginal
-    rw [shifted]
+    rw [Stage47.shifted] <;> rfl
   have hd := score_bits z _ _ (filter_density z)
   have ha := score_bits z _ (fun w=>marginal P rCoeffs (angleAt z+w)) hh
-  have he := score_bits z _ _ (filter_marginal sCoeffs)
+  have he := score_bits z (filterG (fieldAt sCoeffs) κ) (Stage47.marginal P sCoeffs) (filter_marginal sCoeffs)
   refine ⟨?_,?_,?_⟩
   · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,lrScore] using hd.symm
   · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,highScore] using ha.symm
-  · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,lowScore,filterG] using he.symm
+  · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,lowScore] using he.symm
 
 def tiltInt (z : Fin P) (i : Fin 5) := circleTestScores P z.val 0 i
 
@@ -588,8 +588,9 @@ private theorem grid_pair_mean {J : ℕ} (hn : 0<n) (block : Fin n→Fin g)
   rw [e,finiteMean_swap]
   have h (x : Phase P n) := bank_read hn block menu j (fun bank => f (combineSeed block (menu j) x bank))
   simp_rw [h]
-  rw [←finiteMean_pair]
-  exact finiteMean_equiv (seedEquiv block (menu j)) f
+  exact (finiteMean_pair (fun v : Phase P n × PatternBank P block (menu j) =>
+    f (combineSeed block (menu j) v.1 v.2))).symm.trans
+    (finiteMean_equiv (seedEquiv block (menu j)) f)
 
 private theorem mean_three_div {G : Type*} [Fintype G] (f g h : G→ℝ) (C L : ℝ) :
     finiteMean (fun z=>f z/C+g z/C+h z/L)=finiteMean f/C+finiteMean g/C+finiteMean h/L := by
@@ -627,10 +628,10 @@ theorem actual_grid_counts {J : ℕ} (hn : 0<n)
     dsimp only
     rw [emitted_card,emitted_card,joined_card]
     rfl
-  rw [Grid.integral]
-  simp_rw [point]
+  rw [Grid.integral (fun (u : Fin U) (x : Phase P n) => (actualGrid block hb menu c).load j u x)]
   change finiteMean (fun u : Fin U=>finiteMean (fun x : Phase P n=>
-    f (combineSeed block pat x (bankEnumeration block menu u j))))≤_
+    (actualGrid block hb menu c).load j u x))≤_
+  simp only [point]
   rw [grid_pair_mean hn block menu j f]
   unfold f
   rw [mean_three_div]
@@ -727,9 +728,11 @@ private theorem projectedRecord_mean {D : ℕ} (a : ℕ) (hd : 0<D) (z : Phase P
     have e' (t : TableToken D P) (v : Fin I.length→TableToken D P) :
         projectedRecord a z (i::I) (e (t,v))=projectToken a (z i) t::projectedRecord a z I v := by
       simp [projectedRecord,List.ofFn_succ,e,Fin.consEquiv,Fin.cons_zero,Fin.cons_succ]
-    simp_rw [e',ih]
-    rw [projectToken_mean a hd]
-    rfl
+    simp_rw [e']
+    have h (t : TableToken D P) := ih (fun v => f (projectToken a (z i) t :: v))
+    simp_rw [h]
+    rw [projectToken_mean a hd (z i)
+      (fun w => (Labels.row a hd z I).ev (fun v => f (w::v)))] <;> rfl
 
 private theorem projectedBank_mean {D : ℕ} (a : ℕ) (hd : 0<D) (z : Phase P n)
     (I : List (Fin n)) (N : ℕ) (f : List (Labels.Record P)→ℝ) :
@@ -748,8 +751,8 @@ private theorem projectedBank_mean {D : ℕ} (a : ℕ) (hd : 0<D) (z : Phase P n
     simp_rw [e']
     have h (t : Fin I.length → TableToken D P) := ih (fun v => f (projectedRecord a z I t :: v))
     simp_rw [h]
-    rw [projectedRecord_mean a hd]
-    rfl
+    rw [projectedRecord_mean a hd z I
+      (fun w => (Labels.bank (Labels.row a hd z I) N).ev (fun v => f (w::v)))] <;> rfl
 
 private theorem projectedRecord_mem {D : ℕ} (a : ℕ) (z : Phase P n)
     (I : List (Fin n)) (t : Fin I.length→TableToken D P) :
@@ -816,9 +819,14 @@ private theorem projected_pass {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin 
           have hsub : k - residueNat P (k.val%B) = residueNat P (k.val/B*B) := by
             apply sub_eq_iff_eq_add.mpr
             exact decomp.symm
-          rw [hsub,Nat.mul_comm (k.val/B) B]
-    cases lo <;> by_cases h : (tokenAt seed row i).1.val<a <;>
-      simp [projectToken,slotActual,h,actualHigh,actualLow,ee,residueAt,z]
+          rw [hsub]
+          simp only [Bool.false_eq_true,if_false]
+    cases lo
+    · by_cases h : (tokenAt seed row i).1.val<a
+      · simp only [Bool.false_eq_true,if_false,projectToken,h,if_true,actualHigh,slotActual,ee]
+      · simp [projectToken,slotActual,h,actualHigh]
+    · by_cases h : (tokenAt seed row i).1.val<a <;>
+        simp [projectToken,slotActual,h,actualLow,residueAt,z]
   have sums (lo : Bool) : tableScore (fun i t=>
       (if lo then actualLow i t else actualHigh (vector c x k) i t)*lambda₂)
       I.toList (projectedRecord a z I.toList t)=
@@ -843,7 +851,9 @@ private theorem projected_pass {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin 
       (I.card:ℝ)*((a:ℝ)/D*q-3/100000000)≤v := by
     unfold eps
     rw [show ((a:ℝ)/D*(q*lambda₂)-3*(1/100000000*lambda₂))*(I.card:ℝ)=
-      ((I.card:ℝ)*((a:ℝ)/D*q-3/100000000))*lambda₂ by ring,mul_le_mul_iff_right₀ lambda_pos]
+      ((I.card:ℝ)*((a:ℝ)/D*q-3/100000000))*lambda₂ by ring,
+      mul_comm ((I.card:ℝ)*((a:ℝ)/D*q-3/100000000)) lambda₂,mul_comm v lambda₂,
+      mul_le_mul_iff_right₀ lambda_pos]
   rw [e,e]
   rfl
 
@@ -894,9 +904,12 @@ theorem actual_realizes {J l : ℕ} (hn : 0<n)
         have h : block (I.toList.get i)=b := (mem_filter.mp (listIndex I i).property).2
         change (bankEnumeration block menu u j) (I.toList.get i) _ =
           (bankEnumeration block menu u j) (I.toList.get i) (row (block (I.toList.get i)))
-        congr 1
-        apply Fin.ext
-        simp [row,rowAt,h]
+        have same (j b' : Fin g) (hj : j=b') (r' : Fin (exactRows block pat b')) :
+            cast (congrArg (fun b => Fin (exactRows block pat b)) hj.symm) r' =
+              rowAt (rows_positive block pat) b' r' j := by
+          subst b'
+          simp [rowAt]
+        exact congrArg ((bankEnumeration block menu u j) (I.toList.get i)) (same _ _ h r)
       rw [eqt]
       change _ ↔ r.val∈shared _ _ _ _
       rw [show r.val=(row b).val by simp [row,rowAt_self],shared,mem_inter]
@@ -939,7 +952,8 @@ theorem actual_realizes {J l : ℕ} (hn : 0<n)
       right_inv := by intro v; funext r i; simp }
   change finiteMean (fun v : BlockBank P block pat b=>Law.indicator (Labels.empty E
     (List.ofFn (fun r=>projectedRecord a z I.toList (e v r)))))=_
-  rw [finiteMean_equiv e]
+  rw [finiteMean_equiv e (fun v : Fin N → Fin I.toList.length → TableToken D P =>
+    Law.indicator (Labels.empty E (List.ofFn (fun r => projectedRecord a z I.toList (v r)))))]
   exact projectedBank_mean a hd z I.toList N (fun rows=>Law.indicator (Labels.empty E rows))
 
 -- Setup takes the actual physical timeout callback, not a fictitious constant.
@@ -1073,7 +1087,13 @@ theorem actual_table_mean {J T l : ℕ} (hn : 2^256≤n)
       circleMean (fun x=>circleMean (f x))+circleMean (fun x=>circleMean (h x)) := by
     unfold circleMean
     simp only [sum_add_distrib,add_div]
-  rw [splitMean,Stage50.Shared.swap,Stage50.Shared.swap]
+  let f := fun (x : Phase P n) (u : Fin U) =>
+    Law.indicator (¬Honest c x s (trials (R.plans u) x))
+  let h := fun (x : Phase P n) (u : Fin U) =>
+    (joint s (trials (R.plans u) x) rho (2^Stage49.Frozen.digits n)).ev
+      (fun v => Law.indicator (deviations s (trials (R.plans u) x) rho v))
+  change circleMean (fun x => circleMean (fun u => f x u + h x u)) ≤ _
+  rw [splitMean f h,Stage50.Shared.swap f,Stage50.Shared.swap h]
   change dishonest c s R.plans + _ ≤ _
   linarith only [ht,he]
 
@@ -1492,13 +1512,14 @@ theorem physicalPatternBank_slot {P n : ℕ} [NeZero P] (hn : 2^256≤n)
   have h := physicalLabelHistory_get hn pat bank i r
   change (physicalLabelHistory hn pat bank).getD (physicalLabelIndex hn pat i r) P=
     encodePhysicalToken a t at h
-  unfold physicalPatternBank
+  unfold physicalPatternBank projectToken
   dsimp only
+  change (if (if (physicalLabelHistory hn pat bank).getD (physicalLabelIndex hn pat i r) P < P
+      then 0 else min a (D-1)) < a then
+      some (z - residueNat P (if (physicalLabelHistory hn pat bank).getD (physicalLabelIndex hn pat i r) P < P
+        then (physicalLabelHistory hn pat bank).getD (physicalLabelIndex hn pat i r) P else 0))
+      else none) = (if t.1.val < a then some (z-t.2) else none)
   rw [h]
-  change projectToken a z
-    (⟨if encodePhysicalToken a t < P then 0 else min a (D-1),_⟩,
-      residueNat P (if encodePhysicalToken a t < P then encodePhysicalToken a t else 0))=
-    projectToken a z t
   by_cases ha : t.1.val < a
   · have ha0 : 0<a := by omega
     have hy := t.2.isLt

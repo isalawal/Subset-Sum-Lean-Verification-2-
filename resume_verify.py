@@ -162,12 +162,13 @@ protected.update({"Quarter","Checksums","Grouping","Combined","Coverage44"})
 protected.update({"Joint","HitMass"})
 protected.update({"Split","Occupancy44","Hit"})
 protected.update({"Sparse","Physical","Coverage","Slots","Rows","Visits"})
-assert len(protected)==446
-assert H("\n".join(sorted(protected)))=="befe44c628038f5e7e24804a7a4bf524465c772649c4016c68f6a4e41987ae72"
+protected.update({"Packets","Discrepancy","JointDecision","Stage49.reduction.Frozen","WitnessPhase","Nibble","Shared50","Isolation50","Round50","Tail50","Honesty50","Tables50","Primary50","Labels50","Coverage50"})
+assert len(protected)==461
+assert H("\n".join(sorted(protected)))=="c67478ffe7c58bfb735945a4a1ffc27b9c57bfb7cdd9cf517f4828d3afce93bb"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 446 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 461 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]

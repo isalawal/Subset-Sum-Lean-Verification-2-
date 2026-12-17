@@ -5,7 +5,7 @@ namespace Stage50.Wire
 open Stage48.Reduction Stage49.Probe Stage50.Shared Finset
 open scoped Classical
 noncomputable section
-set_option maxHeartbeats 450000
+set_option maxHeartbeats 2400000
 variable {n T : ℕ}
 
 /-- Signed integer numerators, in original index order. -/
@@ -31,8 +31,14 @@ theorem signal_value (c : Fin n → ℕ) (d : Signal n T) (j : Fin T) :
   rw [value,List.sum_ofFn,weight,mask,sum_filter]
   apply sum_congr rfl
   intro i _
-  simp only [pair,clipped,bit,evaluate,point,Complex.sub_re,Complex.sub_im]
-  split_ifs <;> simp_all
+  have hc : (14 ≤ (pair d j i).1 ∨ 14 ≤ (pair d j i).2) ↔
+      bit (evaluate d j (some i) - evaluate d j none) := by
+    exact or_congr (clipped (n:=n) (d j none).1 (d j (some i)).1)
+      (clipped (n:=n) (d j none).2 (d j (some i)).2)
+  by_cases h : 14 ≤ (pair d j i).1 ∨ 14 ≤ (pair d j i).2
+  · simp only [if_pos h,if_pos (hc.mp h)]
+  · have h' : ¬bit (evaluate d j (some i) - evaluate d j none) := fun hb => h (hc.mpr hb)
+    simp only [if_neg h,if_neg h']
 
 theorem recovered (c : Fin n → ℕ) (t : ℕ) (y : Output n T)
     (h : ¬missed c t y) (d : Signal n T) (hd : admissible y (evaluate d)) :
