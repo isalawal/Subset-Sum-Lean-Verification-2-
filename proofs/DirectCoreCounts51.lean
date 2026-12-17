@@ -52,9 +52,14 @@ theorem raw_mask_support51 (f : Nat → Nat) (k v : Nat) :
       have hm : maskSum f k (i%2^k)∈Stage48.supp (reverseRaw51 f k) :=
         (ih _).mpr ⟨_,hr,rfl⟩
       rw [maskSum] at he
-      by_cases h : 2^k≤i
-      · exact Or.inr ⟨_,hm,by rw [if_pos h] at he; omega⟩
-      · exact Or.inl (by rw [if_neg h,Nat.add_zero] at he; rw [←he]; exact hm)
+      by_cases h : ((2 : Nat) ^ k ≤ i)
+      · rw [if_pos h] at he
+        refine Or.inr ⟨maskSum f k (i % (2 : Nat) ^ k), hm, ?_⟩
+        omega
+      · rw [if_neg h, Nat.add_zero] at he
+        apply Or.inl
+        rw [← he]
+        exact hm
 
 /-- The stored gathered array is the exact same list, just read backwards
     by the support recurrence. No choice of a representative is involved. -/
