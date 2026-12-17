@@ -1088,11 +1088,6 @@ theorem actual_table_mean {J T l : ℕ} (hn : 2^256≤n)
   have hp' := Stage49.Frozen.primary hn hp
   have he := integrated s R.plans rho hJ hU hp'.1 hp'.2.2 (Stage49.Frozen.samples n)
   unfold actualTableLoss
-  have splitMean {V W : Type*} [Fintype V] [Fintype W] (f h : V→W→ℝ) :
-      circleMean (fun x=>circleMean (fun u=>f x u+h x u))=
-      circleMean (fun x=>circleMean (f x))+circleMean (fun x=>circleMean (h x)) := by
-    unfold circleMean
-    simp only [sum_add_distrib,add_div]
   let f := fun (x : Phase P n) (u : Fin U) =>
     Law.indicator (¬Honest c x s (trials (R.plans u) x))
   let h := fun (x : Phase P n) (u : Fin U) =>
@@ -1104,7 +1099,9 @@ theorem actual_table_mean {J T l : ℕ} (hn : 2^256≤n)
       circleMean (fun u => circleMean (fun x => h x u)) := by
     calc
       _ = circleMean (fun x => circleMean (f x)) +
-          circleMean (fun x => circleMean (h x)) := splitMean f h
+          circleMean (fun x => circleMean (h x)) := by
+        unfold circleMean
+        simp only [sum_add_distrib,add_div]
       _ = _ := congrArg₂ (fun a b : ℝ => a + b)
         (Stage50.Shared.swap f) (Stage50.Shared.swap h)
   refine eSplit.le.trans ?_
