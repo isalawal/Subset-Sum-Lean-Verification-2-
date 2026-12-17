@@ -14,49 +14,63 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Install repair payload
-        if: ${{ hashFiles('Stage51_Run27_Repair_Payload*.zip') != '' }}
+      - name: Correct final typed mask case split
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/table-realization51"
-          # Accept only checksum-verified copies of the prepared payload.
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git merge-base --is-ancestor 36d2475314f3fcbf53918cc389d0169718576d9f HEAD
+          git merge-base --is-ancestor d6999a01faef5107773b9f96123703baf5cf50e0 HEAD
           python3 - <<'PYCODE'
           from pathlib import Path
           import hashlib
           import subprocess
-          base = "36d2475314f3fcbf53918cc389d0169718576d9f"
-          canonical = Path("Stage51_Run27_Repair_Payload.zip")
-          expected = "3c76a551442e018867f19f6f63ccdea57c389bfb2a545a078ed18b1316096308"
-          changes = set(subprocess.check_output(
-              ["git", "diff", "--name-only", base, "HEAD"], text=True).splitlines())
-          candidates = sorted(Path(".").glob("Stage51_Run27_Repair_Payload*.zip"))
-          assert candidates, "Missing repair payload"
-          assert changes == {".github/workflows/verify.yml"} | {str(p) for p in candidates}, changes
-          for p in candidates:
-              assert p.is_file() and not p.is_symlink()
-              assert hashlib.sha256(p.read_bytes()).hexdigest() == expected, p
-          data = candidates[0].read_bytes()
-          for p in candidates:
-              if p != canonical:
-                  p.unlink()
-          canonical.write_bytes(data)
-          print("Normalized checksum-verified ZIP filename.")
+          base = "d6999a01faef5107773b9f96123703baf5cf50e0"
+          path = Path("proofs/DirectCoreCounts51.lean")
+          manifest = Path("SOURCE_SHA256SUMS")
+          old_hash = "0d31df74e6917e737323940f5c2f5ed43d1be2130c3500e7f28141602d025fa8"
+          new_hash = "850620364c302534e548fa3e572cdb0d306aa192bf5e6ee88ff21344d1544fde"
+          old_manifest_hash = "0a518e7681ca19c4cb87bc71031f64f2c6cdb63d4f4d903fc61033cb26c11ad0"
+          new_manifest_hash = "8b0588453ef0acc8ee445905234ab0f5d48677bbab5cf060da7466b894f6cfc5"
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          assert subprocess.check_output(["git", "hash-object", "verify.py"], text=True).strip() == "4d0d49a4a03f62f209296c4fa5b6911fe1cee6c6"
+          assert subprocess.check_output(["git", "hash-object", "resume_verify.py"], text=True).strip() == "33e17ab30ca1337cb97fb5026f2e524400c4a57d"
+          def verify_manifest():
+              rows = manifest.read_text().splitlines()
+              assert len(rows) == 562
+              entries = dict((rel, h) for h, rel in (line.split("  ", 1) for line in rows))
+              assert len(entries) == 562
+              for name, h in entries.items():
+                  assert name.startswith("proofs/") and name.endswith(".lean") and ".." not in Path(name).parts
+                  assert digest(Path(name)) == h, name
+          verify_manifest()
+          if digest(path) == new_hash:
+              assert digest(manifest) == new_manifest_hash
+              print("Repair already installed.")
+          else:
+              assert digest(path) == old_hash
+              assert digest(manifest) == old_manifest_hash
+              changes = set(subprocess.check_output(["git", "diff", "--name-only", base, "HEAD"], text=True).splitlines())
+              assert changes == {".github/workflows/verify.yml"}, changes
+              old = '      by_cases h : 2^k≤i\n      · exact Or.inr ⟨_,hm,by rw [if_pos h] at he; omega⟩\n      · exact Or.inl (by rw [if_neg h,Nat.add_zero] at he; rw [←he]; exact hm)'
+              new = '      by_cases h : ((2 : Nat) ^ k ≤ i)\n      · rw [if_pos h] at he\n        refine Or.inr ⟨maskSum f k (i % (2 : Nat) ^ k), hm, ?_⟩\n        omega\n      · rw [if_neg h, Nat.add_zero] at he\n        apply Or.inl\n        rw [← he]\n        exact hm'
+              s = path.read_text()
+              assert s.count(old) == 1
+              path.write_text(s.replace(old, new))
+              m = manifest.read_text()
+              assert m.count(old_hash + "  " + str(path)) == 1
+              manifest.write_text(m.replace(old_hash + "  " + str(path), new_hash + "  " + str(path)))
+              assert digest(path) == new_hash and digest(manifest) == new_manifest_hash
+              verify_manifest()
+              print("Exact final case-split repair validated; 561 other proof hashes unchanged.")
           PYCODE
-          git add -A -- 'Stage51_Run27_Repair_Payload*.zip'
-          if ! git diff --cached --quiet; then
-            git commit -m "Normalize verified repair payload filename [skip ci]"
-          fi
-          echo '3c76a551442e018867f19f6f63ccdea57c389bfb2a545a078ed18b1316096308  Stage51_Run27_Repair_Payload.zip' | sha256sum -c -
-          d="$(mktemp -d)"
-          unzip -q Stage51_Run27_Repair_Payload.zip -d "$d"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 "$d/install_web.py" "$PWD"
-          git push origin HEAD:refs/heads/table-realization51
-          echo "REPAIRS PUSHED; RESTORING 561 AUDITED MODULES"
+          git add -- proofs/DirectCoreCounts51.lean SOURCE_SHA256SUMS
+          if ! git diff --cached --quiet; then
+            git diff --cached --check
+            git commit -m "Correct final typed mask case split [skip ci]"
+            git push origin HEAD:refs/heads/table-realization51
+          fi
       - name: Install pinned Lean and Mathlib
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan.sh
@@ -72,7 +86,7 @@ jobs:
           path: .lean-compiled-cache
           key: table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            table51-lean-v1-Linux-X64-50038739022-1
+            table51-lean-v1-Linux-X64-50042293464-1
       - name: Compile and audit
         run: |
           set -o pipefail
