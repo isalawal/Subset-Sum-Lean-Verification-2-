@@ -179,10 +179,13 @@ assert H("\n".join(sorted(protected)))=="67b393284bc9c6c51a807cbbb65c472dddbb6b6
 protected.update(['DirectRouteBridge51', 'FrozenCharge51', 'PacketMul51', 'PhysicalTape51', 'RecoveryTransport51'])
 assert len(protected)==557
 assert H("\n".join(sorted(protected)))=="ee1af67923c959e1fc8a137f8d4449c6be428ee9c0e48e9c8a8b170e9cb51582"
+protected.update(['CanonicalLocal51', 'ConcreteCell51', 'DirectInterval51', 'DirectResources51'])
+assert len(protected)==561
+assert H("\n".join(sorted(protected)))=="7b38ddee72261c46e410e7ff2117533d5791754dbc5ab86452ec875d26220ccc"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 557 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 561 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]

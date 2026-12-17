@@ -5,6 +5,7 @@ import DirectResources51
     not an additional conditional acceptance interface. -/
 namespace Stage51.Composition
 open BigOSpeedrun.SubsetSum SpeedrunDraft Stage49.Machine
+open Stage49.Recovery (Mem)
 set_option maxHeartbeats 3000000
 set_option maxRecDepth 8192
 
@@ -36,12 +37,15 @@ theorem raw_mask_support51 (f : Nat → Nat) (k v : Nat) :
     · rintro (h|⟨u,hu,he⟩)
       · obtain ⟨i,hi,eq⟩ := (ih v).mp h
         refine ⟨i,by omega,?_⟩
-        simp [maskSum,Nat.mod_eq_of_lt hi,if_neg (show ¬2^k≤i by omega),eq]
+        have hn : ¬ (2^k ≤ i) := by omega
+        rw [maskSum,Nat.mod_eq_of_lt hi,if_neg hn,Nat.add_zero]
+        exact eq
       · obtain ⟨i,hi,eq⟩ := (ih u).mp hu
         refine ⟨i+2^k,by omega,?_⟩
         have hmod : (i+2^k)%2^k=i := by
           rw [Nat.add_mod,Nat.mod_eq_of_lt hi,Nat.mod_self,Nat.add_zero,Nat.mod_eq_of_lt hi]
-        rw [maskSum,hmod,if_pos (by omega),eq]
+        have hpos : 2^k ≤ i+2^k := by omega
+        rw [maskSum,hmod,if_pos hpos,eq]
         omega
     · rintro ⟨i,hi,he⟩
       have hr : i%2^k<2^k := Nat.mod_lt _ hp
@@ -64,11 +68,15 @@ theorem reverse_raw_array51 {w A : Nat} {m : Mem w} (L : List (BitVec w))
     have htail : Stage51.Enum.Arr m (A+1) xs := by
       intro i z hi
       have h := ar (i+1) z (by simpa using hi)
-      simpa only [Nat.add_assoc,Nat.add_comm i 1] using h
+      rw [show A+(i+1)=A+1+i by omega] at h
+      exact h
     rw [List.length_cons,reverse_raw_shift51]
     have hshift : (fun i => (m (A+(i+1))).toNat)=(fun i => (m (A+1+i)).toNat) := by
       funext i; rw [show A+(i+1)=A+1+i by omega]
-    rw [hshift,ih _ htail]
+    have he : reverseRaw51 (fun i => (m (A+1+i)).toNat) xs.length =
+        (xs.map BitVec.toNat).reverse := by
+      first | exact ih (A+1) htail | exact ih htail
+    rw [hshift,he]
     simp [h0,List.reverse_cons]
 
 /-- Bias is an injective translation; actual distinct list cardinality
@@ -107,9 +115,13 @@ private theorem direct_core_reverse51 (n d side : Nat) (a flag : Nat → Nat)
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [directWeights51,reverseSelected51]
-    unfold directPick51
-    rw [if_pos (by omega),ih (by omega)]
+    have hsmall : k < 2*d := by omega
+    have hp : directPick51 n d side flag k ↔ flag k ≠ side := by
+      simp [directPick51,hsmall]
+    rw [directWeights51,reverseSelected51,ih (by omega)]
+    by_cases h : flag k ≠ side
+    · rw [if_pos (hp.mpr h),if_pos h]
+    · rw [if_neg (fun e => h (hp.mp e)),if_neg h]
 
 private theorem selected_shift51 (side : Nat) (a flag : Nat → Nat) (k : Nat) :
     reverseSelected51 side a flag (k+1) =
@@ -143,13 +155,18 @@ theorem selected_gather_reverse51 {w : Nat} (z : Mem w) (I J : Nat) (bs : List B
   induction bs generalizing I J with
   | nil => rfl
   | cons c cs ih =>
+    change (z J).toNat = c.toNat ∧ Stage49.Randomness.holds z (J+1) cs at h
     obtain ⟨hc,ht⟩ := h
     rw [List.length_cons,selected_shift51]
     have hi : (fun i => (z (I+(i+1))).toNat)=(fun i => (z (I+1+i)).toNat) := by
       funext i; rw [show I+(i+1)=I+1+i by omega]
     have hj : (fun i => (z (J+(i+1))).toNat)=(fun i => (z (J+1+i)).toNat) := by
       funext i; rw [show J+(i+1)=J+1+i by omega]
-    rw [hi,hj,ih _ _ ht]
+    have hrec : reverseSelected51 (!b).toNat (fun i => (z (I+1+i)).toNat)
+        (fun i => (z (J+1+i)).toNat) cs.length =
+        ((selectCore b (pairFlags z (I+1) cs)).map BitVec.toNat).reverse := by
+      exact ih (I+1) (J+1) ht
+    rw [hi,hj,hrec]
     cases b <;> cases c <;> simp [pairFlags,selectCore,hc,List.reverse_cons]
 
 /-- The actual routed core list length is the selected direct core width.
@@ -170,8 +187,10 @@ theorem routed_core_width51 {w n d A I J B : Nat} {z out : Mem w}
   rw [hlen] at hh
   have hr := reverse_raw_array51 (selectCore b (pairFlags z I bs)) ar
   rw [hsel] at hr
-  rw [direct_core_reverse51 n d (!b).toNat a _ _ (by omega),
-    selected_congr51 (!b).toNat a _ _ _ hread,hh,←hr]
+  rw [direct_core_reverse51 n d (!b).toNat a (fun i => (z (J+i)).toNat)
+      (2*d) (le_refl _),
+    selected_congr51 (!b).toNat a (fun i => (z (I+i)).toNat)
+      (fun i => (z (J+i)).toNat) (2*d) hread,hh,←hr]
   exact biased_route_width51 _ _ _ _ nd spec
 
 #print axioms raw_mask_support51
