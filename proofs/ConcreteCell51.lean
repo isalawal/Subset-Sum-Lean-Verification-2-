@@ -158,7 +158,7 @@ theorem has_code (hp : 0 < P) (ha : a ∈ masks w P S) :
   refine ⟨((key w P I).1,((key w P I).2 / (P:ℤ)).toNat),
     mem_product.mpr ⟨mem_image.mpr ⟨_,hi,rfl⟩,mem_range.mpr (by omega)⟩,Prod.ext rfl ?_⟩
   have hm : (key w P I).1 % (P:ℤ) = (key w P I).2 % (P:ℤ) := key_mod _ _ _
-  simp only [decode,Int.toNat_of_nonneg h0,hm,Int.emod_add_ediv]
+  simp only [decode,Int.toNat_of_nonneg h0,hm,Int.emod_add_mul_ediv]
 
 theorem raw_covers (s : Side) (hp : 0 < P) : s.rows P ⊆ s.indices.image (raw P) := by
   rintro ⟨a,b,h⟩ hr
@@ -327,8 +327,9 @@ theorem signed_range {z : Problem} (hw : ∀ i, (z.w i).natAbs ≤ envelope n b)
   have h4 := Int.natAbs_add_le (integer z.w i.1) (integer z.w i.2)
   have h5 := Int.natAbs_add_le (integer z.w i.1 + integer z.w i.2) (-z.target)
   rw [Int.natAbs_neg] at h5
-  apply lt_of_le_of_lt _ (ConcretePrefix.envelope_bound hn b)
-  omega
+  have htotal : (integer z.w i.1 + integer z.w i.2 + -z.target).natAbs ≤ 7*(n*envelope n b) := by
+    omega
+  exact htotal.trans_lt (ConcretePrefix.envelope_bound hn b)
 
 
 variable {T C Q : Nat}

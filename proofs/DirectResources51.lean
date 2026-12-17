@@ -269,7 +269,9 @@ theorem direct_arena_room_arithmetic51 {n b N : Nat} (hn : 2^256≤n)
   have hV : 2^n≤V := Nat.pow_le_pow_right (by decide) (by omega)
   have hC : 2^digits n≤V := (Nat.pow_le_pow_right (by decide) hD).trans hV
   have hdV : 2^d≤V := (Nat.pow_le_pow_right (by decide) (by omega : d≤n)).trans hV
-  have hfour : 4≤V := Nat.pow_le_pow_right (by decide) (by omega)
+  have hfour : 4≤V := by
+    change (2:Nat)^2 ≤ 2^(2*(n+b))
+    exact Nat.pow_le_pow_right (by decide : 0 < (2:Nat)) (by omega)
   change allocEnd (A+4*d) d d U U+8*2^digits n < _
   calc
     _ ≤ 16*V := by unfold allocEnd; omega

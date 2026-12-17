@@ -30,7 +30,7 @@ theorem partition {n : Nat} (x : Instance n) (u : List Nat) (a : List Bool)
   have h := fun hmem : i.val∈MaskTransport.maskOf a => mem_range.mp (hA hmem)
   simp only [rightIndices,leftIndices,mem_filter,mem_univ,true_and,mem_sdiff,
     MaskTransport.opposite,mem_union,mem_range,FrozenCharge.leftTail,
-    FrozenCharge.rightTail,Nat.mem_Ico]
+    FrozenCharge.rightTail,Finset.mem_Ico]
   by_cases hiA : i.val∈MaskTransport.maskOf a
   · have hsmall := h hiA
     simp [hiA] <;> omega
@@ -45,7 +45,7 @@ theorem tie_total_lt {n : Nat} (v : TieVector n (2^tieLog n)) (S : Finset (Fin n
       _=_ := by simp
   have hc : S.card≤n := (card_le_univ _).trans_eq (Fintype.card_fin _)
   unfold targets
-  exact (Nat.lt_succ_of_le (h.trans (Nat.mul_le_mul_right _ hc))).trans_eq (Nat.add_comm _ _)
+  exact (Nat.lt_succ_of_le (h.trans (Nat.mul_le_mul_right _ hc))).trans_eq (by omega)
 
 theorem encode_sum {n : Nat} (x : Instance n) (v : TieVector n (2^tieLog n))
     (S : Finset (Fin n)) :
@@ -69,6 +69,7 @@ theorem encoded_interval_iff {n : Nat} (x : Instance n)
       rw [Nat.mul_succ] at hmul
       omega
     · have hmul := Nat.mul_le_mul_left (targets n) (Nat.succ_le_of_lt h)
+      change targets n*(x.t+1)≤targets n*weight x.a S at hmul
       omega
   · intro he
     rw [he,Nat.mul_add,Nat.mul_one]
