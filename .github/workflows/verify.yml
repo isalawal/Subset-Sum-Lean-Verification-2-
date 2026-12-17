@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -12,6 +12,21 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install integration payload
+        if: ${{ hashFiles('Stage51_Integration_Payload.zip') != '' }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/table-realization51"
+          echo 'd312b553d77a70c7e5868b7f1a58c24fcce3390055bb6464ad035dd69f37046c  Stage51_Integration_Payload.zip' | sha256sum -c -
+          d="$(mktemp -d)"
+          unzip -q Stage51_Integration_Payload.zip -d "$d"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 "$d/install_web.py" "$PWD"
+          git push origin HEAD:refs/heads/table-realization51
+          echo "INTEGRATION SOURCES PUSHED"
       - name: Install pinned Lean and Mathlib
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan.sh
