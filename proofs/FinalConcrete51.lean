@@ -54,10 +54,12 @@ private theorem subset_in_direct_support (n d side : Nat) (a flag : Nat → Nat)
   | zero =>
     have he : S=∅ := by
       ext i
-      simp only [Finset.not_mem_empty,iff_false]
-      intro hi
-      have hh := (h i hi).1
-      omega
+      constructor
+      · intro hi
+        have hh := (h i hi).1
+        omega
+      · intro hi
+        simp at hi
     subst S
     simp [directWeights51,Stage48.supp]
   | succ k ih =>
@@ -103,7 +105,7 @@ private theorem left_pick {n : Nat} (x : Instance n) (u : List Nat) (a : List Bo
   rcases mem_union.mp hm with h|h
   · have hsmall := mem_range.mp (hA h)
     have hf := (DirectRouteBridge.mask_getD51 a i.val).mp h
-    simp [directPick51,flags,hsmall,hf]
+    simp only [directPick51,if_pos hsmall,flags,hf] <;> decide
   · change i.val∈Ico (2*Stage49.RAM.middle n) (n/2+Stage49.RAM.middle n) at h
     obtain ⟨hlo,hhi⟩ := mem_Ico.mp h
     have hsmall : ¬ (i.val<2*Stage49.RAM.middle n) := by omega
@@ -122,7 +124,7 @@ private theorem right_pick {n : Nat} (a : List Bool) (i : Fin n)
     have hsmall := mem_range.mp hr
     have hfalse : a.getD i.val false=false :=
       Bool.eq_false_iff.mpr (fun e=>hn ((DirectRouteBridge.mask_getD51 a i.val).mpr e))
-    simp [directPick51,flags,hsmall,hfalse]
+    simp only [directPick51,if_pos hsmall,flags,hfalse] <;> decide
   · change i.val∈Ico (n/2+Stage49.RAM.middle n) n at h
     obtain ⟨hlo,hhi⟩ := mem_Ico.mp h
     have hd : Stage49.RAM.middle n≤n/2 := by unfold Stage49.RAM.middle; omega
@@ -170,21 +172,21 @@ theorem direct_route_true {n : Nat} (x : Instance n) (u : List Nat) (a : List Bo
 
 /-- Physical Found on the same original tape when the concrete route
 takes the direct arm. No hypothesis about alias success occurs here. -/
-theorem direct_route_found {n : Nat} (x : Instance n) (alias : List Instr)
+theorem direct_route_found {n : Nat} (x : Instance n) (aliasCode : List Instr)
     (m ρ : Memory x) (hg : Stage49.Bounds.guarded n x.bits) (hy : x.yes)
     (hs : Seal x m (Stage49.Bounds.ticks n)) (hc : Copied x m)
     (b : Bool)
     (h : ConcretePrefix.actualRoute x (directEval x)
       (tieList ρ (2^tieLog n) n 0)
       (splitMask ρ (2*Stage49.RAM.middle n) (Stage49.RAM.middle n) n)=.inl b) :
-    Found (Stage50.Path.source (directRoutedMiddle alias)) x m ρ := by
+    Found (Stage50.Path.source (directRoutedMiddle aliasCode)) x m ρ := by
   have hd : ConcretePrefix.isDirect x (tieList ρ (2^tieLog n) n 0)
       (splitMask ρ (2*Stage49.RAM.middle n) (Stage49.RAM.middle n) n) := by
     unfold ConcretePrefix.actualRoute at h
     split at h
     · assumption
     · contradiction
-  exact direct_found51 alias ρ m hg hy hs hc (2^tieLog n)
+  exact direct_found51 aliasCode ρ m hg hy hs hc (2^tieLog n)
     (DirectRouteBridge.canonical_ceiling51 (by have := hg.1; omega))
     ((DirectRouteBridge.direct_event51 x ρ).mp hd)
 
@@ -258,4 +260,5 @@ theorem menus {n : Nat} (x : Instance n) (hn : 2^256≤n)
 #print axioms direct_route_true
 #print axioms direct_route_found
 #print axioms menus
+end
 end Stage51.Probability.FinalConcrete
