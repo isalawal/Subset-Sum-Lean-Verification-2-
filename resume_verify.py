@@ -65,6 +65,9 @@ visit("FinalAliasLaw51")
 assert len(order)==564,len(order)
 visit("FinalNumericalRecovery51")
 assert len(order)==565,len(order)
+visit("RankVectorTransport51")
+visit("ConcreteRankTransport51")
+assert len(order)==567,len(order)
 
 seed=hashlib.sha256(
     v.read_bytes()
@@ -197,10 +200,14 @@ assert H("\n".join(sorted(protected)))=="2cc05a01e307960d4efa21d4678e3d1c0a0cbc5
 protected.add("FinalAliasLaw51")
 assert len(protected)==564
 assert H("\n".join(sorted(protected)))=="8c255a0712d02d33e87374374e9c58091f4be02a3cabbbf076c8ee1759ec9303"
+protected.add("FinalNumericalRecovery51")
+assert len(protected)==565
+assert set(order[:565])==protected
+assert H("\n".join(sorted(protected)))=="a2d984d01d3533f4c7f188c6d76ce8d0e0eb9a6fd0c7583a8a3cbdb55aff8c9a"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 564 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 565 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]
