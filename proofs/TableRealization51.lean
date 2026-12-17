@@ -611,6 +611,8 @@ theorem actual_grid_counts {J : ℕ} (hn : 0<n)
     (Grid.pairLaw P n U).ev (fun z=>(actualGrid block hb menu c).load j z.1 z.2)≤3*Grid.ratio n g := by
   dsimp only
   let U := Fintype.card (FullBank P block menu)
+  letI : Nonempty (FullBank P block menu) := fullBank_nonempty (P:=P) hn block menu
+  letI : NeZero U := ⟨Fintype.card_ne_zero⟩
   let pat := menu j
   let R := exactRows block pat
   let D := activationDen block pat
@@ -628,9 +630,13 @@ theorem actual_grid_counts {J : ℕ} (hn : 0<n)
     dsimp only
     rw [emitted_card,emitted_card,joined_card]
     rfl
-  rw [Grid.integral (fun (u : Fin U) (x : Phase P n) => (actualGrid block hb menu c).load j u x)]
-  change finiteMean (fun u : Fin U=>finiteMean (fun x : Phase P n=>
-    (actualGrid block hb menu c).load j u x))≤_
+  have eIntegral :
+      (Grid.pairLaw P n U).ev (fun z => (actualGrid block hb menu c).load j z.1 z.2) =
+        finiteMean (fun u : Fin U => finiteMean (fun x : Phase P n =>
+          (actualGrid block hb menu c).load j u x)) :=
+    Grid.integral (P:=P) (n:=n) (U:=U)
+      (fun u x => (actualGrid block hb menu c).load j u x)
+  refine eIntegral.le.trans ?_
   simp only [point]
   rw [grid_pair_mean hn block menu j f]
   unfold f
@@ -1093,7 +1099,15 @@ theorem actual_table_mean {J T l : ℕ} (hn : 2^256≤n)
     (joint s (trials (R.plans u) x) rho (2^Stage49.Frozen.digits n)).ev
       (fun v => Law.indicator (deviations s (trials (R.plans u) x) rho v))
   change circleMean (fun x => circleMean (fun u => f x u + h x u)) ≤ _
-  rw [splitMean f h,Stage50.Shared.swap f,Stage50.Shared.swap h]
+  have eSplit : circleMean (fun x => circleMean (fun u => f x u + h x u)) =
+      circleMean (fun u => circleMean (fun x => f x u)) +
+      circleMean (fun u => circleMean (fun x => h x u)) := by
+    calc
+      _ = circleMean (fun x => circleMean (f x)) +
+          circleMean (fun x => circleMean (h x)) := splitMean f h
+      _ = _ := congrArg₂ (fun a b : ℝ => a + b)
+        (Stage50.Shared.swap f) (Stage50.Shared.swap h)
+  refine eSplit.le.trans ?_
   change dishonest c s R.plans + _ ≤ _
   linarith only [ht,he]
 
