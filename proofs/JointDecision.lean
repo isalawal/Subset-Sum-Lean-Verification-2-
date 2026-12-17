@@ -96,7 +96,7 @@ theorem one_phase (c : Fin n → ℕ) (u : Fin n → Fin B) (t : ℕ)
   let F := lost z (fun i => ((target t (B:=B) (n:=n) i):ℤ)) C L (n^12*q)
   let E := deviations s a (fun i => (target t i:Fin P)) v
   have h := bank_loss e (sizes (encode c u) P k e.hm.le e.ha) hc (target t (n:=n) (B:=B))
-  apply le_trans _ (add_le_add_right h (Law.indicator E))
+  apply le_trans _ (add_le_add h (le_refl (Law.indicator E)))
   change D.ev _ ≤ D.ev (fun b => Law.indicator (b ∈ F)) + Law.indicator E
   rw [← D.const (Law.indicator E),← D.add]
   simp only [D,bankLaw,Law.uniform]
@@ -148,7 +148,7 @@ theorem guarded_decision (c : Fin n → ℕ) (u : Fin n → Fin B) (t : ℕ)
       (R:ℝ)*2^n / 2^(n^6) + 256 * (R:ℝ) * (J:ℝ)^3 * tailBound n := by
   intro R ρ D
   letI : Nonempty (Fin U) := ⟨⟨0,hU⟩⟩
-  apply le_trans _ (add_le_add_left (integrated s a ρ hJ hU hP hp hN) _)
+  apply le_trans _ (add_le_add le_rfl (integrated s a ρ hJ hU hP hp hN))
   apply average_le
   intro seed
   apply average_le

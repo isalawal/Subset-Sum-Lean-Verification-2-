@@ -10,7 +10,7 @@ are the existing certified numerical modules. The full seed is a proof-only
 finite alphabet; the executable consumes the separate activation/residue
 slots, not a random draw of the alphabet's index. -/
 namespace GateB.Numerics
-open scoped Fin.NatCast
+open scoped Fin.NatCast Fin.CommRing
 open Stage46 Stage47 Stage48.Reduction Stage49.Checksum Stage49.Sampling Stage50.Shared
 open SubsetSumTransfer Finset
 open scoped Classical
@@ -30,15 +30,16 @@ private theorem score_identification (z : Fin P) :
     fullScores P z.val 0 2=(Stage48.Reduction.scores z).E := by
   have hh (w : Fin P) : filterF (fieldAt rCoeffs) κ (z+w)=
       marginal P rCoeffs (angleAt z+angleAt w) := by
-    rw [filterF,filter_marginal,marginal,shifted]
-    rfl
+    rw [filterF,filter_marginal]
+    unfold Stage47.marginal
+    rw [shifted]
   have hd := score_bits z _ _ (filter_density z)
   have ha := score_bits z _ (fun w=>marginal P rCoeffs (angleAt z+w)) hh
   have he := score_bits z _ _ (filter_marginal sCoeffs)
   refine ⟨?_,?_,?_⟩
   · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,lrScore] using hd.symm
   · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,highScore] using ha.symm
-  · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,lowScore] using he.symm
+  · simpa [fullScores,realScoresAt,angle_eq,Stage48.Reduction.scores,lowScore,filterG] using he.symm
 
 def tiltInt (z : Fin P) (i : Fin 5) := circleTestScores P z.val 0 i
 
@@ -149,11 +150,11 @@ private theorem score_range (z : Fin P) :
     linarith only [(abs_le.mp hd).2,lambda_pos]
   · change -15≤Stage46.score w (fun i=>filterF f κ (z+i))/lambda₂
     apply (le_div_iff₀ lambda_pos).mpr
-    norm_num [κ] at ha
+    norm_num [κ] at ha ⊢
     linarith only [(abs_le.mp ha).1,lambda_pos]
   · change -15≤Stage46.score w (filterG s κ)/lambda₂
     apply (le_div_iff₀ lambda_pos).mpr
-    norm_num [κ] at he
+    norm_num [κ] at he ⊢
     linarith only [(abs_le.mp he).1,lambda_pos]
 
 private def rawBlock (block : Fin n→Fin g) (x : Phase P n) (b : Fin g) (i : Fin 5) : Int :=
@@ -168,7 +169,7 @@ private theorem block_average (block : Fin n→Fin g) (x : Phase P n) (b : Fin g
 
 /-- Exact integer rounding, not merely a one-sided tolerance. -/
 private theorem up_integer (z m : Int) (hm : 0<m) :
-    up ((z:ℝ)/(2^40*(m:ℝ)))=(blockUp z m:ℝ)/2^28 := by
+    Stage48.Reduction.up ((z:ℝ)/(2^40*(m:ℝ)))=(blockUp z m:ℝ)/2^28 := by
   have mp : (0:ℝ)<m := by exact_mod_cast hm
   obtain ⟨hl,hu⟩ := ceil_residual (z+m) (4096*m) (by omega)
   have l : (0:ℝ)≤(blockUp z m:ℝ)*(4096*(m:ℝ))-((z:ℝ)+(m:ℝ)) := by
@@ -180,7 +181,7 @@ private theorem up_integer (z m : Int) (hm : 0<m) :
   have e : ((z:ℝ)/(2^40*(m:ℝ))+err)*2^28=((z:ℝ)+(m:ℝ))/(4096*(m:ℝ)) := by
     unfold err
     field_simp [mp.ne'] <;> ring
-  unfold up
+  unfold Stage48.Reduction.up
   rw [e]
   have h : ⌈((z:ℝ)+(m:ℝ))/(4096*(m:ℝ))⌉=blockUp z m := by
     apply Int.ceil_eq_iff.mpr
@@ -262,7 +263,11 @@ private theorem roundedMenu_fields (block : Fin n→Fin g) (hb : ∀ b,0<blockSi
     blockScore p false b=blockDown (rawBlock block x b 1) (blockSize block b) ∧
     blockScore p true b=blockDown (rawBlock block x b 2) (blockSize block b) := by
   have h := actual_block_code block x b (hb b)
-  dsimp [roundedMenu,blockD,blockScore]
+  let d := blockUp (rawBlock block x b 0) (blockSize block b)
+  let a := blockDown (rawBlock block x b 1) (blockSize block b)
+  let e := blockDown (rawBlock block x b 2) (blockSize block b)
+  change 0≤d ∧ d≤(extent:Int) ∧ -(extent:Int)≤a ∧ a≤d ∧ -(extent:Int)≤e ∧ e≤d at h
+  change (d.toNat:Int)=d ∧ ((a+extent).toNat:Int)-extent=a ∧ ((e+extent).toNat:Int)-extent=e
   omega
 
 private theorem rounded_shape (block : Fin n→Fin g) (hb : ∀ b,0<blockSize block b)
@@ -273,12 +278,15 @@ private theorem rounded_shape (block : Fin n→Fin g) (hb : ∀ b,0<blockSize bl
   obtain ⟨hd,ha,he⟩ := roundedMenu_fields block hb x b
   unfold shape
   congr 1
-  · change up (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltInt (x i) 0:ℝ)/2^40))=_
-    rw [block_average,up_integer _ _ (by exact_mod_cast hb b),hd]
+  · change Stage48.Reduction.up (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltInt (x i) 0:ℝ)/2^40))=_
+    rw [block_average,hd]
+    simpa only [Int.cast_natCast] using (up_integer (rawBlock block x b 0) (blockSize block b : Int) (by exact_mod_cast hb b))
   · change down (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltInt (x i) 1:ℝ)/2^40))=_
-    rw [block_average,down_integer _ _ (by exact_mod_cast hb b),ha]
+    rw [block_average,ha]
+    simpa only [Int.cast_natCast] using (down_integer (rawBlock block x b 1) (blockSize block b : Int) (by exact_mod_cast hb b))
   · change down (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltInt (x i) 2:ℝ)/2^40))=_
-    rw [block_average,down_integer _ _ (by exact_mod_cast hb b),he]
+    rw [block_average,he]
+    simpa only [Int.cast_natCast] using (down_integer (rawBlock block x b 2) (blockSize block b : Int) (by exact_mod_cast hb b))
 
 /-- The historical Pattern is the weighted mean of the concrete code,
 not an injective code for the entire block tuple. -/
@@ -301,7 +309,7 @@ private theorem aggregate_assignment (block : Fin n→Fin g) (hb : ∀ b,0<block
       rw [(mem_filter.mp hi).2]
     rw [show (univ.filter (fun i=>block i=b))=fibres block b by rfl,e,sum_const,nsmul_eq_mul]
     rfl
-  have hD (b : Fin g) : up (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltActual (x i)).D))=
+  have hD (b : Fin g) : Stage48.Reduction.up (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltActual (x i)).D))=
       (blockD p b:ℝ)/2^28 := congrArg Pattern.D (h b)
   have hA (b : Fin g) : down (Stage48.Reduction.avg (fibres block b) (fun i=>(tiltActual (x i)).A))=
       (blockScore p false b:ℝ)/2^28 := congrArg Pattern.A (h b)
@@ -309,7 +317,7 @@ private theorem aggregate_assignment (block : Fin n→Fin g) (hb : ∀ b,0<block
       (blockScore p true b:ℝ)/2^28 := congrArg Pattern.E (h b)
   have finish (v : Fin g→Int) : (∑ i : Fin n,(v (block i):ℝ)/2^28)/(n:ℝ)=
       ((∑ b,(blockSize block b:Int)*v b:Int):ℝ)/(2^28*(n:ℝ)) := by
-    rw [sumBlock]
+    rw [sumBlock (fun b => (v b:ℝ)/2^28)]
     push_cast
     simp_rw [←mul_div_assoc]
     rw [←sum_div,div_div]
@@ -339,9 +347,12 @@ private theorem aggregate_rate (hn : 0<n) (block : Fin n→Fin g) (pat : Pattern
     constructor
     · intro h
       have hh : (4585300000:ℝ)*2^28*(n:ℝ)<10000000000*(2*d-a-e) := by linarith only [h]
+      dsimp [d,a,e] at hh
       exact_mod_cast hh
     · intro h
-      have hh : (4585300000:ℝ)*2^28*(n:ℝ)<10000000000*(2*d-a-e) := by exact_mod_cast h
+      have hh : (4585300000:ℝ)*2^28*(n:ℝ)<10000000000*(2*d-a-e) := by
+        dsimp [d,a,e]
+        exact_mod_cast h
       linarith only [hh]
   unfold Stage48.Retune.rate rawRate rawActivation
   dsimp only
@@ -352,11 +363,16 @@ private theorem aggregate_rate (hn : 0<n) (block : Fin n→Fin g) (pat : Pattern
     simp only [if_true]
     have hne : 2*d-a-e≠0 := by
       intro hz
-      have hh : (4585300000:ℝ)*2^28*(n:ℝ)<10000000000*(2*d-a-e) := by exact_mod_cast (cmp.mp h)
+      have hh : (4585300000:ℝ)*2^28*(n:ℝ)<10000000000*(2*d-a-e) := by
+        dsimp [d,a,e]
+        exact_mod_cast (cmp.mp h)
       rw [hz,mul_zero] at hh
       linarith only [hh,show 0<(4585300000:ℝ)*2^28*(n:ℝ) by positivity]
     change (2*(487148/1000000:ℝ)-515766/1000000)/((2*d-a-e)/(2^28*(n:ℝ)))=_
-    field_simp [hne,npos.ne'] <;> ring
+    dsimp [d,a,e] at hne ⊢
+    have hn' : (totalD block pat:ℝ)*2-(totalA block pat:ℝ)-(totalE block pat:ℝ)≠0 := by
+      convert hne using 1 <;> ring
+    field_simp [hne,hn',npos.ne'] <;> ring
   · rw [if_neg h,if_pos (le_of_not_gt (fun hh=>h (cmp.mpr hh)))]
     norm_num
 
@@ -447,7 +463,8 @@ private theorem emitted_card {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin g}
   rw [←Fintype.card_piFinset]
   let S : Finset (RowTuple R) := univ.filter (passing a B d.val c pat lo seed)
   have eq : S.card=∑ row : RowTuple R, if passing a B d.val c pat lo seed row then 1 else 0 := by
-    simp [S,Finset.card_eq_sum_ones,Finset.sum_filter]
+    rw [Finset.card_eq_sum_ones]
+    simp only [S,Finset.sum_filter]
   rw [←eq]
   symm
   apply card_bij (fun row _ => fun b=>(row b).val)
@@ -468,7 +485,9 @@ private theorem joined_card {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin g}
       matchCount a H B c pat seed := by
   let S : Finset (Fin H×Fin B×RowTuple R) := univ.filter (fun v=>
     passing a B v.1.val c pat false seed v.2.2 ∧ passing a B v.2.1.val c pat true seed v.2.2)
-  have eq : S.card=matchCount a H B c pat seed := by simp [S,matchCount,Finset.card_eq_sum_ones,Finset.sum_filter]
+  have eq : S.card=matchCount a H B c pat seed := by
+    rw [Finset.card_eq_sum_ones]
+    simp only [S,matchCount,Finset.sum_filter]
   rw [←eq]
   symm
   apply card_bij (fun v _ => ((v.1.val,v.2.1.val),fun b=>(v.2.2 b).val))
@@ -567,7 +586,8 @@ private theorem grid_pair_mean {J : ℕ} (hn : 0<n) (block : Fin n→Fin g)
   have e := finiteMean_equiv (bankEnumeration (P:=P) block menu)
     (fun bank : FullBank P block menu=>finiteMean (fun x : Phase P n=>f (combineSeed block (menu j) x (bank j))))
   rw [e,finiteMean_swap]
-  simp_rw [bank_read hn block menu j]
+  have h (x : Phase P n) := bank_read hn block menu j (fun bank => f (combineSeed block (menu j) x bank))
+  simp_rw [h]
   rw [←finiteMean_pair]
   exact finiteMean_equiv (seedEquiv block (menu j)) f
 
@@ -596,7 +616,7 @@ theorem actual_grid_counts {J : ℕ} (hn : 0<n)
   let a := activationNum block pat
   let B := digitWidth block pat
   let H := exactHeight P B
-  let C := Grid.cap n
+  let C := Stage50.Shared.cap n
   let L := Stage48.Retune.ceiling true (aggregatePattern block pat) n
   let v := fun i : Fin n=>(c i:Fin P)
   let f := fun seed : WholeSeed P D R block=> (highCount a H B v pat seed:ℝ)/C+
@@ -616,7 +636,7 @@ theorem actual_grid_counts {J : ℕ} (hn : 0<n)
   rw [mean_three_div]
   obtain ⟨hH,hB,hM⟩ := actual_normalized_counts hn hp block pat v
   have eC : C=bitsWeight ((487148/1000000:ℝ)*n+20*(n:ℝ)/100000000) := by
-    unfold C Grid.cap Stage48.Retune.time unitWeight bitsWeight lambda₂ eps
+    unfold C Stage50.Shared.cap Stage48.Retune.time unitWeight bitsWeight lambda₂ eps
     simp only [if_true]
     congr 1
     ring
@@ -652,7 +672,7 @@ private def blocksEquiv (block : Fin n→Fin g) (pat : PatternMenu g) :
 private theorem block_read (hn : 0<n) (block : Fin n→Fin g) (pat : PatternMenu g)
     (b : Fin g) (f : BlockBank P block pat b→ℝ) :
     finiteMean (fun z : PatternBank P block pat=>f (blocksEquiv block pat z b))=finiteMean f := by
-  rw [finiteMean_equiv (blocksEquiv block pat)]
+  rw [finiteMean_equiv (blocksEquiv (P:=P) block pat) (fun z : ∀ b, BlockBank P block pat b => f (z b))]
   let e := Equiv.piSplitAt b (fun i : Fin g=>BlockBank P block pat i)
   letI : ∀ i : {i : Fin g // i≠b}, Nonempty (BlockBank P block pat i.val) :=
     fun i=>⟨fun _ _=>(⟨0,(activation_natural hn block pat).1⟩,⟨0,NeZero.pos P⟩)⟩
@@ -693,6 +713,7 @@ private theorem projectedRecord_mean {D : ℕ} (a : ℕ) (hd : 0<D) (z : Phase P
     (I : List (Fin n)) (f : Labels.Record P→ℝ) :
     finiteMean (fun t : Fin I.length→TableToken D P=>f (projectedRecord a z I t))=
       (Labels.row a hd z I).ev f := by
+  letI : Nonempty (TableToken D P) := ⟨(⟨0,hd⟩,⟨0,NeZero.pos P⟩)⟩
   induction I generalizing f with
   | nil =>
     have e : ∀ t : Fin ([] : List (Fin n)).length→TableToken D P,
@@ -701,7 +722,8 @@ private theorem projectedRecord_mean {D : ℕ} (a : ℕ) (hd : 0<D) (z : Phase P
     exact finiteMean_const _
   | cons i I ih =>
     let e := Fin.consEquiv (n:=I.length) (fun _=>TableToken D P)
-    rw [←finiteMean_equiv e (fun t=>f (projectedRecord a z (i::I) t)),finiteMean_pair]
+    change finiteMean (fun t : Fin (I.length+1) → TableToken D P => f (projectedRecord a z (i::I) t)) = _
+    rw [←finiteMean_equiv e (fun t : Fin (I.length+1) → TableToken D P => f (projectedRecord a z (i::I) t)),finiteMean_pair]
     have e' (t : TableToken D P) (v : Fin I.length→TableToken D P) :
         projectedRecord a z (i::I) (e (t,v))=projectToken a (z i) t::projectedRecord a z I v := by
       simp [projectedRecord,List.ofFn_succ,e,Fin.consEquiv,Fin.cons_zero,Fin.cons_succ]
@@ -723,7 +745,9 @@ private theorem projectedBank_mean {D : ℕ} (a : ℕ) (hd : 0<D) (z : Phase P n
         List.ofFn (fun j=>projectedRecord a z I ((e (t,v)) j))=
         projectedRecord a z I t::List.ofFn (fun j=>projectedRecord a z I (v j)) := by
       simp [List.ofFn_succ,e,Fin.consEquiv,Fin.cons_zero,Fin.cons_succ]
-    simp_rw [e',ih]
+    simp_rw [e']
+    have h (t : Fin I.length → TableToken D P) := ih (fun v => f (projectedRecord a z I t :: v))
+    simp_rw [h]
     rw [projectedRecord_mean a hd]
     rfl
 
@@ -739,6 +763,7 @@ private theorem projectedRecord_mem {D : ℕ} (a : ℕ) (z : Phase P n)
     refine ⟨?_,ih _⟩
     unfold projectToken filterMenu
     split <;> simp
+    exact ⟨z i - (t 0).2,rfl⟩
 
 private theorem projectedRecord_score {D : ℕ} (a : ℕ) (z : Phase P n)
     (I : List (Fin n)) (t : Fin I.length→TableToken D P) (f : Fin n→Option (Fin P)→ℝ) :
@@ -749,7 +774,9 @@ private theorem projectedRecord_score {D : ℕ} (a : ℕ) (z : Phase P n)
   | cons i I ih =>
     rw [show projectedRecord a z (i::I) t=projectToken a (z i) (t 0)::
       projectedRecord a z I (fun j=>t j.succ) by simp [projectedRecord,List.ofFn_succ]]
-    rw [tableScore,Fin.sum_univ_succ,ih]
+    rw [tableScore]
+    change _ = ∑ j : Fin (I.length+1), f ((i::I).get j) (projectToken a (z ((i::I).get j)) (t j))
+    rw [Fin.sum_univ_succ,ih]
     rfl
 
 -- Fixed phase and frequency. Exact digit decomposition makes the SAME
@@ -773,24 +800,25 @@ private theorem projected_pass {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin 
   let t := fun j : Fin I.toList.length=>tokenAt seed row (I.toList.get j)
   have castRes (v : ℕ) : residueNat P v=(v:Fin P) := by apply Fin.ext; simp [residueNat,Fin.val_natCast]
   have decomp : (residueNat P (k.val/B*B))+(residueNat P (k.val%B))=k := by
-    rw [castRes,castRes,←Nat.cast_add,Nat.div_add_mod]
+    rw [castRes,castRes,←Nat.cast_add,Nat.mul_comm (k.val/B) B,Nat.div_add_mod]
     apply Fin.ext
     simp [Fin.val_natCast,Nat.mod_eq_of_lt k.isLt]
   have one (lo : Bool) (i : Fin n) :
       (if lo then actualLow i (projectToken a (z i) (tokenAt seed row i))
        else actualHigh (vector c x k) i (projectToken a (z i) (tokenAt seed row i)))=
       (slotActual a B (if lo then k.val%B else k.val/B) (fun i=>(c i:Fin P)) lo seed row i:ℝ)/2^40 := by
-    unfold projectToken slotActual
-    dsimp only
-    split <;> rename_i h
-    · cases lo
-      · simp only [Bool.false_eq_true,if_false,actualHigh,vector,residueAt,phaseAt,hx]
-        congr 2
-        dsimp [z]
-        rw [←decomp]
-        ring
-      · simp [actualLow,residueAt,z]
-    · cases lo <;> simp [actualHigh,actualLow]
+    have ee : vector c x k i + (z i - (tokenAt seed row i).2) =
+        residueAt false B (k.val/B) (c i:Fin P) (phaseAt seed i) (tokenAt seed row i).2 := by
+      simp only [vector,z,residueAt,phaseAt,hx]
+      calc
+        _ = x i + (k - residueNat P (k.val%B))*(c i:Fin P) - (tokenAt seed row i).2 := by ring
+        _ = _ := by
+          have hsub : k - residueNat P (k.val%B) = residueNat P (k.val/B*B) := by
+            apply sub_eq_iff_eq_add.mpr
+            exact decomp.symm
+          rw [hsub,Nat.mul_comm (k.val/B) B]
+    cases lo <;> by_cases h : (tokenAt seed row i).1.val<a <;>
+      simp [projectToken,slotActual,h,actualHigh,actualLow,ee,residueAt,z]
   have sums (lo : Bool) : tableScore (fun i t=>
       (if lo then actualLow i t else actualHigh (vector c x k) i t)*lambda₂)
       I.toList (projectedRecord a z I.toList t)=
@@ -800,7 +828,7 @@ private theorem projected_pass {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin 
     simp only [t,one]
     rw [←Finset.sum_mul,←sum_div,←Int.cast_sum]
     congr 3
-    rw [←Finset.sum_attach]
+    rw [←Finset.sum_attach I,←Finset.univ_eq_attach]
     exact Fintype.sum_equiv (listIndex I) _ _ (fun _=>rfl)
   unfold Labels.accepted blockPass
   rw [mem_filter,hs]
@@ -815,7 +843,7 @@ private theorem projected_pass {D : ℕ} {R : Fin g→ℕ} {block : Fin n→Fin 
       (I.card:ℝ)*((a:ℝ)/D*q-3/100000000)≤v := by
     unfold eps
     rw [show ((a:ℝ)/D*(q*lambda₂)-3*(1/100000000*lambda₂))*(I.card:ℝ)=
-      ((I.card:ℝ)*((a:ℝ)/D*q-3/100000000))*lambda₂ by ring,mul_le_mul_right lambda_pos]
+      ((I.card:ℝ)*((a:ℝ)/D*q-3/100000000))*lambda₂ by ring,mul_le_mul_iff_right₀ lambda_pos]
   rw [e,e]
   rfl
 
@@ -864,8 +892,11 @@ theorem actual_realizes {J l : ℕ} (hn : 0<n)
           fun i=>tokenAt seed row (I.toList.get i) := by
         funext i
         have h : block (I.toList.get i)=b := (mem_filter.mp (listIndex I i).property).2
-        dsimp [blocksEquiv,listIndex,tokenAt,seed,combineSeed,row]
-        simp [rowAt,h]
+        change (bankEnumeration block menu u j) (I.toList.get i) _ =
+          (bankEnumeration block menu u j) (I.toList.get i) (row (block (I.toList.get i)))
+        congr 1
+        apply Fin.ext
+        simp [row,rowAt,h]
       rw [eqt]
       change _ ↔ r.val∈shared _ _ _ _
       rw [show r.val=(row b).val by simp [row,rowAt_self],shared,mem_inter]
@@ -882,7 +913,11 @@ theorem actual_realizes {J l : ℕ} (hn : 0<n)
       obtain ⟨i,hi,eq⟩ := List.mem_iff_getElem.mp hr
       have hi' : i<N := by simpa using hi
       let r : Fin N := ⟨i,hi'⟩
-      have hm := (ev r).mp (by simpa [r] using (eq ▸ he'))
+      have hm' : (List.ofFn (fun r : Fin N => projectedRecord a z I.toList (fun i =>
+          blocksEquiv block pat (bankEnumeration block menu u j) b r (listIndex I i))))[i]'hi ∈ E := by
+        rw [eq]
+        exact he'
+      have hm := (ev r).mp (by simpa [r] using hm')
       exact h ⟨_,hm⟩
     · intro h hne
       obtain ⟨v,hv⟩ := hne
@@ -893,7 +928,10 @@ theorem actual_realizes {J l : ℕ} (hn : 0<n)
   change finiteMean (fun u : Fin (Fintype.card (FullBank P block menu))=>
       Law.indicator ((actualGrid block hb menu c).uncovered k b u x))=_
   simp_rw [pt]
-  rw [finiteMean_equiv (bankEnumeration (P:=P) block menu),bank_read hn block menu j,block_read hn block pat b]
+  rw [finiteMean_equiv (bankEnumeration (P:=P) block menu)
+    (fun bank : FullBank P block menu => F (blocksEquiv block pat (bank j) b))]
+  rw [bank_read hn block menu j (fun bank => F (blocksEquiv block pat bank b)),
+    block_read hn block pat b F]
   let e : BlockBank P block pat b ≃ (Fin N→(Fin I.toList.length→TableToken D P)) :=
     { toFun := fun v r i=>v r (listIndex I i)
       invFun := fun v r i=>v r ((listIndex I).symm i)
@@ -982,7 +1020,7 @@ Assembly51 callback must transport this same ordered finite law. -/
 def actualTableLoss {J T : ℕ} (block : Fin n→Fin g) (hb : ∀ b,0<blockSize block b)
     (menu : Fin J≃PatternMenu g) (c : Fin n→ℕ) (rho : Fin T→Fin P)
     (x : Phase P n) : ℝ :=
-  let R := actualGrid block hb menu c
+  let R := actualGrid (P:=P) block hb menu c
   circleMean (fun u =>
     Law.indicator (¬Honest c x (fun j=>aggregatePattern block (menu j)) (trials (R.plans u) x)) +
     (joint (fun j=>aggregatePattern block (menu j)) (trials (R.plans u) x) rho
@@ -1000,7 +1038,7 @@ theorem actual_table_mean {J T l : ℕ} (hn : 2^256≤n)
       256*(T:ℝ)*(J:ℝ)^3*tailBound n + (P:ℝ)*g*Real.exp (-unitWeight (3*(l:ℝ)/100000000)/2)+
         3*J*unitWeight (-6*(n:ℝ)/100000000+g+3) := by
   have hn' : 0<n := by omega
-  let R := actualGrid block hb menu c
+  let R := actualGrid (P:=P) block hb menu c
   let U := Fintype.card (FullBank P block menu)
   let s := fun j=>aggregatePattern block (menu j)
   letI := fullBank_nonempty (P:=P) hn' block menu
@@ -1133,7 +1171,6 @@ theorem physicalTableMean {n : ℕ} (x : BigOSpeedrun.SubsetSum.Instance n)
   have he (v : Phase P n) : physicalTableLoss x u a P (phaseValues v)=f v := by
     simp only [physicalTableLoss,dif_pos hn,dif_pos hP]
     rw [phaseValues_inverse]
-    rfl
   rw [phase_cube hP]
   simp_rw [he]
   have hm : ((∑ v : Phase P n, f v)/(P:ℝ)^n)=circleMean f := by
@@ -1218,14 +1255,14 @@ private theorem labelPrefix_end {g : ℕ} (size : Fin g→ℕ) (b : Fin g) :
 private theorem labelOffset_lt {n : ℕ} (hn : 2^256≤n) (i : Fin n) :
     let block := frozenBlock (by omega : 0<n)
     let b := block i
-    b.val*n/frozenG n≤i.val ∧
+    (b.val * n / frozenG n ≤ i.val) ∧
       i.val-b.val*n/frozenG n < blockSize block b := by
   dsimp only
   let block := frozenBlock (by omega : 0<n)
   let b := block i
   have hm := (frozenBlock_mem (by omega : 0<n) i b).mp rfl
   have hc := frozenBlock_card (by omega : 0<n) b
-  change b.val*n/frozenG n≤i.val ∧
+  change (b.val * n / frozenG n ≤ i.val) ∧
     i.val-b.val*n/frozenG n < blockSize block b
   change blockSize block b=(b.val+1)*n/frozenG n-b.val*n/frozenG n at hc
   rw [hc]
@@ -1297,7 +1334,7 @@ private theorem physicalLabelIndex_inj {n : ℕ} (hn : 2^256≤n)
   have hio : i.val-lo < m := (labelOffset_lt hn i).2
   have hjlo : lo ≤ j.val := by
     have h := (labelOffset_lt hn j).1
-    change (block j).val*n/frozenG n≤j.val at h
+    change ((block j).val * n / frozenG n ≤ j.val) at h
     rw [←hb] at h
     exact h
   have hjo : j.val-lo < m := by
@@ -1318,10 +1355,10 @@ private theorem physicalLabelIndex_inj {n : ℕ} (hn : 2^256≤n)
     by_contra h
     rcases lt_or_gt_of_ne h with hlt|hgt
     · have h := Nat.mul_le_mul_right m (Nat.succ_le_of_lt hlt)
-      rw [Nat.add_mul,one_mul] at h
+      rw [Nat.succ_mul] at h
       omega
     · have h := Nat.mul_le_mul_right m (Nat.succ_le_of_lt hgt)
-      rw [Nat.add_mul,one_mul] at h
+      rw [Nat.succ_mul] at h
       omega
   rw [er] at he
   have eij : i=j := Fin.ext (by omega)
@@ -1364,7 +1401,8 @@ private def physicalSlotBankEquiv {P n : ℕ} (hn : 2^256≤n)
   invFun bank i r := bank (physicalSlotEquiv hn pat ⟨i,r⟩)
   left_inv bank := by
     funext i r
-    simp
+    dsimp only
+    rw [(physicalSlotEquiv hn pat).symm_apply_apply]
   right_inv bank := by
     funext j
     simp
@@ -1400,7 +1438,8 @@ theorem physicalLabelHistory_get {P n : ℕ} (hn : 2^256≤n)
   simp only [j.isLt,dif_pos,Option.getD_some]
   change encodePhysicalToken _ (physicalSlotBankEquiv hn pat bank j)=_
   change encodePhysicalToken _ (let v := (physicalSlotEquiv hn pat).symm j; bank v.1 v.2)=_
-  simp [j]
+  dsimp only [j]
+  rw [(physicalSlotEquiv hn pat).symm_apply_apply]
 
 /-- Reindex the entire finite law, retaining inactive residues. -/
 theorem physicalLabelHistory_mean {P n : ℕ} (hn : 2^256≤n)
@@ -1411,7 +1450,8 @@ theorem physicalLabelHistory_mean {P n : ℕ} (hn : 2^256≤n)
       TableToken (activationDen (frozenBlock (by omega : 0<n)) pat) P=>
       f (List.ofFn (fun j=>encodePhysicalToken
         (activationNum (frozenBlock (by omega : 0<n)) pat) (bank j)))) := by
-  exact finiteMean_equiv (physicalSlotBankEquiv hn pat) _
+  unfold physicalLabelHistory
+  exact finiteMean_equiv (physicalSlotBankEquiv (P:=P) hn pat) (fun bank => f (List.ofFn (fun j => encodePhysicalToken (activationNum (frozenBlock (by omega : 0<n)) pat) (bank j))))
 
 #print axioms physicalLabelHistory_length
 #print axioms physicalLabelHistory_get
@@ -1427,7 +1467,8 @@ private def physicalPatternBank {P n : ℕ} [NeZero P] (hn : 2^256≤n)
     (⟨if y<P then 0 else min (activationNum block pat) (activationDen block pat-1),by
       split
       · exact hD
-      · have h := min_le_right (activationNum block pat) (activationDen block pat-1)
+      · change min (activationNum block pat) (activationDen block pat-1) < activationDen block pat
+        have h := min_le_right (activationNum block pat) (activationDen block pat-1)
         omega⟩,residueNat P (if y<P then y else 0))
 
 
@@ -1515,9 +1556,15 @@ private theorem matchCount_le_product {P D n g : ℕ} [NeZero P]
   let Y : Finset (Fin B×RowTuple R) := univ.filter (fun v=>passing a B v.1.val c pat true seed v.2)
   let Z : Finset (Fin H×Fin B×RowTuple R) := univ.filter (fun v=>
     passing a B v.1.val c pat false seed v.2.2 ∧ passing a B v.2.1.val c pat true seed v.2.2)
-  have hX : X.card=highCount a H B c pat seed := by simp [X,highCount,Finset.card_eq_sum_ones,Finset.sum_filter]
-  have hY : Y.card=lowCount a B c pat seed := by simp [Y,lowCount,Finset.card_eq_sum_ones,Finset.sum_filter]
-  have hZ : Z.card=matchCount a H B c pat seed := by simp [Z,matchCount,Finset.card_eq_sum_ones,Finset.sum_filter]
+  have hX : X.card=highCount a H B c pat seed := by
+    rw [Finset.card_eq_sum_ones]
+    simp only [X,highCount,Finset.sum_filter]
+  have hY : Y.card=lowCount a B c pat seed := by
+    rw [Finset.card_eq_sum_ones]
+    simp only [Y,lowCount,Finset.sum_filter]
+  have hZ : Z.card=matchCount a H B c pat seed := by
+    rw [Finset.card_eq_sum_ones]
+    simp only [Z,matchCount,Finset.sum_filter]
   rw [←hX,←hY,←hZ,←Finset.card_product]
   apply Finset.card_le_card_of_injOn (fun v : Fin H×Fin B×RowTuple R=>((v.1,v.2.2),(v.2.1,v.2.2)))
   · intro v hv
@@ -1617,7 +1664,7 @@ theorem physicalRankDrawCount_total {P n : ℕ} [NeZero P] (hn : 2^256≤n)
     (∑ pat : PatternMenu (frozenG n),
       match (physicalPatternSpec hn c x pat).matchMenu (labels pat) with
       | none => 0
-      | some (d,direct) => physicalRankDrawCount n d direct)≤2^(2*n) := by
+      | some (d,isDirect) => physicalRankDrawCount n d isDirect)≤2^(2*n) := by
   have hcard : Fintype.card (PatternMenu (frozenG n))=frozenJ n := by
     exact (Fintype.card_congr (frozenMenu n)).symm.trans (Fintype.card_fin (frozenJ n))
   calc
@@ -1627,8 +1674,8 @@ theorem physicalRankDrawCount_total {P n : ℕ} [NeZero P] (hn : 2^256≤n)
       cases h : (physicalPatternSpec hn c x pat).matchMenu (labels pat) with
       | none => exact Nat.zero_le _
       | some v =>
-        rcases v with ⟨d,direct⟩
-        exact physicalRankDrawCount_bound hn c x pat (labels pat) d direct h
+        rcases v with ⟨d,isDirect⟩
+        exact physicalRankDrawCount_bound hn c x pat (labels pat) d isDirect h
     _ = frozenJ n*frozenEntryCap n := by simp [hcard,nsmul_eq_mul]
     _ ≤ _ := (frozenContribution_bound n hn).1
 
@@ -1663,7 +1710,9 @@ private theorem physicalMatchRows_length {P D n g : ℕ} [NeZero P]
     (a H B : ℕ) (c : Fin n→Fin P) (pat : PatternMenu g)
     (seed : WholeSeed P D R block) :
     (physicalMatchRows a H B c pat seed).length=matchCount a H B c pat seed := by
-  simp [physicalMatchRows,matchRows,matchCount,Finset.card_eq_sum_ones,Finset.sum_filter]
+  simp only [physicalMatchRows,List.length_mergeSort,Finset.length_toList,matchRows]
+  rw [Finset.card_eq_sum_ones]
+  simp only [matchCount,Finset.sum_filter]
 
 /-- Multiplicity for the two digits, with the same bank used in the
 rank list. In particular, a rank that exists proves positivity. -/
@@ -1705,7 +1754,7 @@ private def physicalRankPayment {P n : ℕ} [NeZero P] (hn : 2^256≤n)
   let w := fun i=>(c i:Fin P)
   exact match h : (physicalPatternSpec hn c x pat).matchMenu labels with
   | none => none
-  | some (d,direct) =>
+  | some (d,isDirect) =>
     let rows := physicalMatchRows a H B w pat seed
     match hr : rows[rank]? with
     | none => none
@@ -1714,8 +1763,8 @@ private def physicalRankPayment {P n : ℕ} [NeZero P] (hn : 2^256≤n)
       if hk : k < P then
         if pat=roundedMenu block (frozenBlock_pos hn) (vector c x ⟨k,hk⟩) then
           let mu := paymentMultiplicity a B v.1.val v.2.1.val w pat seed
-          let draws := if direct then 1 else 2^Stage49.Randomness.digits n
-          let factor := if direct then 1 else d
+          let draws := if isDirect then 1 else 2^Stage49.Randomness.digits n
+          let factor := if isDirect then 1 else d
           some ⟨k,factor,P*draws*mu,
             Nat.mul_pos (Nat.mul_pos (NeZero.pos P) (by dsimp [draws]; split <;> positivity))
               (paymentMultiplicity_pos a H B w pat seed rank v hr),
@@ -1723,7 +1772,7 @@ private def physicalRankPayment {P n : ℕ} [NeZero P] (hn : 2^256≤n)
               dsimp [factor]
               split
               · exact Nat.succ_le_of_lt (Nat.pow_pos (by decide : 0 < (2:ℕ)))
-              · exact (physicalRankMenu_bound hn c x pat labels d direct h).1⟩
+              · exact (physicalRankMenu_bound hn c x pat labels d isDirect h).1⟩
         else none
       else none
 
@@ -1783,12 +1832,12 @@ theorem physicalRankPacket_accuracy {P n : ℕ} [NeZero P] (hn : 2^256≤n)
       exact div_le_self (by positivity) hd1
     apply e.trans
     unfold paymentError
-    apply add_le_add_right
+    refine add_le_add ?_ le_rfl
     exact div_le_div_of_nonneg_right
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hratio (by positivity))
         (by positivity)) (by positivity)
 
-/-- Totalized rank list: for reachable histories this is the direct
+/-- Totalized rank list: for reachable histories this is the isDirect
 range or the actual sampled ranks. Padding only concerns unreachable
 lists, and is not used to infer a tape or correctness result. -/
 private def physicalHistoryRanks {P n : ℕ} [NeZero P] (hn : 2^256≤n)
@@ -1796,8 +1845,8 @@ private def physicalHistoryRanks {P n : ℕ} [NeZero P] (hn : 2^256≤n)
     (h : PatternHistory) : List ℕ :=
   match (physicalPatternSpec hn c x pat).matchMenu h.1 with
   | none => []
-  | some (d,direct) => List.ofFn (fun j : Fin (physicalRankDrawCount n d direct)=>
-      if direct then j.val else h.2.getD j.val 0)
+  | some (d,isDirect) => List.ofFn (fun j : Fin (physicalRankDrawCount n d isDirect)=>
+      if isDirect then j.val else h.2.getD j.val 0)
 
 private theorem physicalHistoryRanks_length {P n : ℕ} [NeZero P] (hn : 2^256≤n)
     (c : Fin n→ℕ) (x : Phase P n) (pat : PatternMenu (frozenG n))
@@ -1805,7 +1854,7 @@ private theorem physicalHistoryRanks_length {P n : ℕ} [NeZero P] (hn : 2^256�
     (physicalHistoryRanks hn c x pat h).length=
       match (physicalPatternSpec hn c x pat).matchMenu h.1 with
       | none => 0
-      | some (d,direct) => physicalRankDrawCount n d direct := by
+      | some (d,isDirect) => physicalRankDrawCount n d isDirect := by
   unfold physicalHistoryRanks
   split <;> simp
 

@@ -32,7 +32,7 @@ theorem signal_value (c : Fin n → ℕ) (d : Signal n T) (j : Fin T) :
   apply sum_congr rfl
   intro i _
   simp only [pair,clipped,bit,evaluate,point,Complex.sub_re,Complex.sub_im]
-  split_ifs <;> rfl
+  split_ifs <;> simp_all
 
 theorem recovered (c : Fin n → ℕ) (t : ℕ) (y : Output n T)
     (h : ¬missed c t y) (d : Signal n T) (hd : admissible y (evaluate d)) :

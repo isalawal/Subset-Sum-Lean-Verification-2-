@@ -110,12 +110,12 @@ theorem over_primes (t : ℕ) (hn : 2^256 ≤ n) (hb : b < 2^(n/100000000))
     simp only [f,onPrime,workAt,dif_pos hz]
     apply main.trans
     rw [mul_add,← add_assoc]
-    exact add_le_add_right (le_trans (add_le_add_left tbl _) (by norm_num)) _
+    exact add_le_add (le_trans (add_le_add le_rfl tbl) (by norm_num)) le_rfl
   let q := Law.uniform _ (primaries hn)
   have h := exception _ (primaries hn) E f (workAt hn d u A) (4/1024) (by norm_num)
       (fun p _ => risk_one c t _) (fun p _ => work_nonneg _ _ _ _ _) bound
   apply h.trans
-  exact (add_le_add (add_le_add_right (primary_loss c u hn hb hm hk hB hv) _)
+  exact (add_le_add (add_le_add (primary_loss c u hn hb hm hk hB hv) le_rfl)
     lim.work).trans (by norm_num)
 
 #print axioms direct_exact

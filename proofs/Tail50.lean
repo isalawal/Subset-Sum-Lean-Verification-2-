@@ -57,7 +57,7 @@ theorem guarded (t : ℕ)
       (early _ m k A (target t) D.s D.a D.hU (lower_log hn) (2^(Frozen.digits n)) D.timeout))
     (show 0 ≤ (n:ℝ)+1 by positivity)).trans
   rw [mul_add,mul_add]
-  apply add_le_add_right
+  refine add_le_add ?_ le_rfl
   exact (add_le_add (Raw.aliasMiss hn hR) (Raw.sampling hn hg hj hR)).trans (by norm_num)
 
 theorem table_budget (hn : 2^256 ≤ n) (D : Design P (encode c u) m k A (radix n B))

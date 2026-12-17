@@ -32,7 +32,7 @@ theorem charge (c : Fin n → ℕ) (m k : ℕ) {A : Stage49.Physical.Mask} (t : 
   let E := deviations s a (fun i => (t i:Fin P)) v
   let D := bankLaw T (n+1) (n^12*q) e.hl
   have h := bank_loss e (sizes c P k e.hm.le e.ha) (Nat.le_succ n) t
-  apply le_trans _ (add_le_add_right h (Law.indicator E))
+  apply le_trans _ (add_le_add h (le_refl (Law.indicator E)))
   change D.ev _ ≤ D.ev (fun b => Law.indicator (b ∈ F)) + Law.indicator E
   rw [←D.const (Law.indicator E),←D.add]
   simp only [D,bankLaw,Law.uniform]
@@ -121,7 +121,7 @@ theorem cost (c : Fin n → ℕ) (m k : ℕ) {A : Stage49.Physical.Mask} (t : Fi
       (T:ℝ)*2^n / 2^(n^6) + 256*(T:ℝ)*(J:ℝ)^3*tailBound n := by
   letI : Nonempty (Fin U) := ⟨⟨0,hU⟩⟩
   let ρ := fun i => (t i:Fin P)
-  apply le_trans _ (add_le_add_left (integrated s a ρ hJ hU hP hp hN) _)
+  apply le_trans _ (add_le_add le_rfl (integrated s a ρ hJ hU hP hp hN))
   simp only [abnormal,run,Law.bind,Law.certain,mean]
   rw [swap]
   apply average_le

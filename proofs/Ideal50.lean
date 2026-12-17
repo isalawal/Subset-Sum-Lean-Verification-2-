@@ -58,7 +58,7 @@ theorem over_cuts (t : ℕ) (hn : 2^256 ≤ n) (hb : b < 2^(n/100000000))
   apply (exception _ (cuts m) E f (fun _ => 0) (6/1024) (by norm_num)
     (fun A _ => risk_one c t _) (fun _ _ => le_rfl) bound).trans
   rw [Law.const,add_zero]
-  exact (add_le_add_right (cut_loss hn m (weights c u)) _).trans (by norm_num)
+  exact (add_le_add (cut_loss hn m (weights c u)) le_rfl).trans (by norm_num)
 
 /-- Common finite law. The coverage and work premises only apply on the
 relevant route, after the split and before any primary-prime draw. -/
@@ -76,7 +76,7 @@ theorem ideal [NeZero B] (t : ℕ) (hn : 2^256 ≤ n) (hb : b < 2^(n/100000000))
   apply (exception univ univ_nonempty E f (fun _ => 0) (7/1024) (by norm_num)
     (fun _ _ => risk_one c t _) (fun _ _ => le_rfl) bound).trans
   rw [Law.const,add_zero]
-  exact add_le_add_right (isolation hy hB') _
+  exact add_le_add (isolation hy hB') le_rfl
 
 /-- This loss is before any real-tape coupling. -/
 theorem majority [NeZero B] (t : ℕ) (hn : 2^256 ≤ n) (hb : b < 2^(n/100000000))

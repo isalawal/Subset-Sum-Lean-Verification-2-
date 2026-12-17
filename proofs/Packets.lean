@@ -42,7 +42,7 @@ theorem blocks (c : Fin n → ℕ) (P k : ℕ) {A : Mask}
   · ext i
     simp only [mem_union,mem_filter,mem_univ,true_and,mem_sdiff,mem_range,mem_Ico,iff_true]
     by_cases hi : i.val ∈ A
-    · exact Or.inl hi
+    · exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩)
     by_cases hj : i.val < 2*m
     · exact Or.inr (Or.inl ⟨hj,hi⟩)
     right; right
@@ -52,9 +52,10 @@ theorem blocks (c : Fin n → ℕ) (P k : ℕ) {A : Mask}
   all_goals
     intro i hx hy
     simp only [mem_union,mem_filter,mem_univ,true_and,mem_sdiff,mem_range,mem_Ico] at hx hy
-  · have hh := h i hx
+  · have hx' : i.val ∈ A := (Finset.mem_filter.mp hx).2
+    have hh := h i hx'
     rcases hy with ⟨_,hne⟩ | ht | ht
-    · exact hne hx
+    · exact hne hx'
     all_goals omega
   all_goals omega
 
