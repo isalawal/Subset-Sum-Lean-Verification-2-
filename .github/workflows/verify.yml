@@ -15,18 +15,18 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install repair payload
-        if: ${{ hashFiles('Stage51_Run26_Repair_Payload.zip') != '' }}
+        if: ${{ hashFiles('Stage51_Run27_Repair_Payload.zip') != '' }}
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/table-realization51"
-          echo 'cf1d9ba7d3f379c803912eadf84aa62207c98e832914db4cb406493a73a8b999  Stage51_Run26_Repair_Payload.zip' | sha256sum -c -
+          echo '3c76a551442e018867f19f6f63ccdea57c389bfb2a545a078ed18b1316096308  Stage51_Run27_Repair_Payload.zip' | sha256sum -c -
           d="$(mktemp -d)"
-          unzip -q Stage51_Run26_Repair_Payload.zip -d "$d"
+          unzip -q Stage51_Run27_Repair_Payload.zip -d "$d"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python3 "$d/install_web.py" "$PWD"
           git push origin HEAD:refs/heads/table-realization51
-          echo "REPAIRS PUSHED; RESTORING 557 AUDITED MODULES"
+          echo "REPAIRS PUSHED; RESTORING 561 AUDITED MODULES"
       - name: Install pinned Lean and Mathlib
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan.sh
@@ -42,7 +42,7 @@ jobs:
           path: .lean-compiled-cache
           key: table51-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            table51-lean-v1-Linux-X64-50036354961-1
+            table51-lean-v1-Linux-X64-50038739022-1
       - name: Compile and audit
         run: |
           set -o pipefail
