@@ -55,6 +55,11 @@ for m in [
 
 assert len(order)==477,len(order)
 
+# Preserve the exact 477-module numerical prefix; append only new dependencies.
+for m in ['CanonicalLocal51', 'DirectInterval51', 'PrefixMenuFields51', 'RecoveryTransport51', 'Packed50', 'Signed50', 'Support', 'Stage49.ram.proof.Recovery', 'SparseSet50', 'Compact50', 'Pass50', 'Stage49.bounds.proof.Reserve', 'Exact50', 'Code50', 'Run50', 'Move50', 'Lookup51', 'Enum51', 'Compose51', 'ComposeBanks51', 'BuildBoth51', 'LayoutLookup51', 'Allocator51', 'PackWeights51', 'PrepScalars51', 'PackedKeys51', 'CoreDims51', 'GatherCores51', 'Handoff51', 'MiddleBanks51', 'Ordinary51', 'Arena51', 'PrimeSuccess51', 'Reach', 'WordDP', 'Hybrid', 'Stage49.ram.proof.Driver', 'Solver', 'ProbeRAM', 'Digits50', 'Borrow50', 'Carry50', 'Open50', 'PrimeTrace51', 'DirectScan51', 'Frames51', 'EmitStore50', 'Saturate50', 'Scalar50', 'EmitLoop50', 'RetryMask50', 'Check50', 'Mask50', 'Find50', 'Emit50', 'MaskCost50', 'Layout50', 'Endgame50', 'Start50', 'Join50', 'Opening51', 'Route51', 'Routed51', 'DirectBuild51', 'AliasPrimary51', 'Stage49.ram.proof.Lookup', 'AliasVisit51', 'AliasTraverse51', 'FrozenCharge51', 'ConcreteCell51', 'DirectArms51', 'DirectMerge51', 'DirectSelect51', 'RouteOutputs51', 'DirectBoundary51', 'DirectResources51', 'DirectCoreCounts51', 'DirectRouteBridge51', 'LabelBank51', 'ResidualEmit51', 'PacketMul51', 'PhysicalTape51', 'RankRuns51', 'Representative51', 'ResidualTrace51']:
+    visit(m)
+assert len(order)==562,len(order)
+
 seed=hashlib.sha256(
     v.read_bytes()
     +subprocess.check_output(["lean","--version"])
@@ -164,12 +169,14 @@ protected.update({"Split","Occupancy44","Hit"})
 protected.update({"Sparse","Physical","Coverage","Slots","Rows","Visits"})
 protected.update({"Packets","Discrepancy","JointDecision","Stage49.reduction.Frozen","WitnessPhase","Nibble","Shared50","Isolation50","Round50","Tail50","Honesty50","Tables50","Primary50","Labels50","Coverage50"})
 protected.update({'Algebra50','Bank50','Combined50','Coupled50','Decode50','Fit50','FrozenWork50','GuardedBank50','Ideal50','Inverse50','Isolated50','Menu50','Overflow50','Rate50','Work50'})
-assert len(protected)==476
-assert H("\n".join(sorted(protected)))=="15fef90a35e4806923409f711ccf22c6e3b4003c28d3d526f6d3831553dc5007"
+protected.add('TableRealization51')
+assert len(protected)==477
+assert set(order[:477])==protected
+assert H("\n".join(sorted(protected)))=="a5c38b8bf9023b9c3d2fc10af15b66aaec0fc9491604e3efe9362567fd01a950"
 print("Validated total restored modules:",len(done),flush=True)
 if protected-done:
     raise SystemExit("STOP: protected cache missing "+str(sorted(protected-done)))
-print("ALL 476 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
+print("ALL 477 PREVIOUSLY AUDITED MODULES RESTORED",flush=True)
 
 def work(m):
     p=paths[m]
@@ -187,7 +194,7 @@ def work(m):
     print("BEGIN",m,flush=True)
 
     r=subprocess.run([
-        "lean","-j1","-DElab.async=false",
+        "lean","-j1","-DElab.async=false","-Ddebug.proofAsSorry=false",
         "-s","65536","-o",
         str(p.with_suffix(".olean").relative_to(root)),
         str(p.relative_to(root))
@@ -229,98 +236,9 @@ with ThreadPoolExecutor(max_workers=2) as pool:
                 print("FAILED",m,repr(e),flush=True)
                 failed.add(m)
 
-def diagnostic_sweep():
-    import shutil,tempfile,time
-    print("DIAGNOSTIC ONLY: no results enter verified cache",flush=True)
-
-    with tempfile.TemporaryDirectory(prefix="lean-diag-") as tmp:
-        scratch=Path(tmp)/"proofs"
-        shutil.copytree(root,scratch)
-
-        env=os.environ.copy()
-        lp=env["LEAN_PATH"].split(os.pathsep)
-        assert Path(lp[0]).resolve()==root
-        env["LEAN_PATH"]=os.pathsep.join([str(scratch)]+lp[1:])
-
-        reachable=set(done)
-        failures=[]
-        blocked=[]
-        deadline=time.monotonic()+1200
-
-        def attempt(m,recovery=False):
-            p=scratch/(m.replace(".","/")+".lean")
-
-            for f in p.parent.glob(p.stem+".*"):
-                if f.is_file() and f.suffix!=".lean":
-                    f.unlink()
-
-            left=deadline-time.monotonic()
-            if left<=0:
-                return False
-
-            cmd=["lean","-j1","-DElab.async=false",
-                 "-Ddebug.proofAsSorry="+str(recovery).lower(),
-                 "-s","65536","-o",
-                 str(p.with_suffix(".olean").relative_to(scratch)),
-                 str(p.relative_to(scratch))]
-
-            try:
-                r=subprocess.run(cmd,cwd=scratch,env=env,
-                    stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                    text=True,errors="replace",
-                    timeout=min(300,left))
-
-                if r.returncode:
-                    print("DIAG ERROR",m,"recovery="+str(recovery),flush=True)
-                    print(r.stdout,flush=True)
-                    return False
-
-                return p.with_suffix(".olean").is_file()
-
-            except subprocess.TimeoutExpired as e:
-                print("DIAG TIMEOUT",m,"recovery="+str(recovery),flush=True)
-                if e.stdout:
-                    print(e.stdout,flush=True)
-                return False
-
-        for m in order:
-            if m in done:
-                continue
-
-            if not all(d in reachable for d in deps[m]):
-                blocked.append(m)
-                print("DIAG BLOCKED",m,flush=True)
-                continue
-
-            if time.monotonic()>=deadline:
-                blocked.append(m)
-                print("DIAG TIME BUDGET",m,flush=True)
-                continue
-
-            print("DIAG TEST",m,flush=True)
-
-            if attempt(m):
-                reachable.add(m)
-                print("DIAG TYPECHECK",m,"NOT VERIFIED",flush=True)
-            else:
-                failures.append(m)
-
-                if attempt(m,True):
-                    reachable.add(m)
-                    print("DIAG PLACEHOLDER",m,"NOT VERIFIED",flush=True)
-                else:
-                    print("DIAG RECOVERY BLOCKED",m,flush=True)
-
-        print("DIAG FAILURES",failures,flush=True)
-        print("DIAG BLOCKED MODULES",blocked,flush=True)
-        print("DIAGNOSTIC FINISHED: verified set unchanged",flush=True)
-
-try:
-    exec(compile(
-        s[s.index('\naudit = "import Lean\\n"'):],
-        str(v),"exec"
-    ),ns)
-except SystemExit:
-    if failed:
-        diagnostic_sweep()
-    raise
+# Strict audit of every successfully compiled module. Fail if any target is
+# blocked or failed. Never create diagnostic proof placeholders.
+exec(compile(
+    s[s.index('\naudit = "import Lean\\n"'):],
+    str(v),"exec"
+),ns)
