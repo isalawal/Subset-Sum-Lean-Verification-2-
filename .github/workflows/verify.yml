@@ -82,14 +82,6 @@ jobs:
           restore-keys: |
             table51-lean-v1-Linux-X64-50302726377-1
             table51-lean-v1-Linux-X64-50300744475-1
-            table51-lean-v1-Linux-X64-50298151158-1
-            table51-lean-v1-Linux-X64-50294854069-1
-            table51-lean-v1-Linux-X64-50288679631-1
-            table51-lean-v1-Linux-X64-50281074887-1
-            table51-lean-v1-Linux-X64-50277210382-1
-            table51-lean-v1-Linux-X64-50164779218-1
-            table51-lean-v1-Linux-X64-50160127761-1
-            table51-lean-v1-Linux-X64-50118608553-1
       - name: Compile only new modules and audit
         run: |
           set -euo pipefail
